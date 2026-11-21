@@ -22,4 +22,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: xcodebuild -version
       # アプリのビルドとテスト（テストは純粋関数だけで、アクセシビリティの許可は要らない）
-      - run: xcodebuild -project WindowSnap.xcodeproj -scheme WindowSnap -derivedDataPath build test
+      - run: xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -derivedDataPath build test

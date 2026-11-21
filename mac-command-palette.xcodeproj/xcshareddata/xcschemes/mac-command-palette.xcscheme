@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "0A0000000000000000000020"
-               BuildableName = "WindowSnap.app"
-               BlueprintName = "WindowSnap"
-               ReferencedContainer = "container:WindowSnap.xcodeproj">
+               BuildableName = "mac-command-palette.app"
+               BlueprintName = "mac-command-palette"
+               ReferencedContainer = "container:mac-command-palette.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "0A0000000000000000000021"
-               BuildableName = "WindowSnapTests.xctest"
-               BlueprintName = "WindowSnapTests"
-               ReferencedContainer = "container:WindowSnap.xcodeproj">
+               BuildableName = "mac-command-palette-tests.xctest"
+               BlueprintName = "mac-command-palette-tests"
+               ReferencedContainer = "container:mac-command-palette.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "0A0000000000000000000020"
-            BuildableName = "WindowSnap.app"
-            BlueprintName = "WindowSnap"
-            ReferencedContainer = "container:WindowSnap.xcodeproj">
+            BuildableName = "mac-command-palette.app"
+            BlueprintName = "mac-command-palette"
+            ReferencedContainer = "container:mac-command-palette.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "0A0000000000000000000020"
-            BuildableName = "WindowSnap.app"
-            BlueprintName = "WindowSnap"
-            ReferencedContainer = "container:WindowSnap.xcodeproj">
+            BuildableName = "mac-command-palette.app"
+            BlueprintName = "mac-command-palette"
+            ReferencedContainer = "container:mac-command-palette.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

@@ -34,7 +34,7 @@ final class SettingsWindowController {
         }
         let view = SettingsView(settings: settings, commandSections: sections, onRecordingChange: onRecordingChange)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "WindowSnap の設定"
+        window.title = "mac-command-palette の設定"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         return window

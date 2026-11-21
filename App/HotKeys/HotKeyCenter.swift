@@ -7,8 +7,8 @@ import os
 /// イベントはメインスレッドのイベントループで届く。
 @MainActor
 final class HotKeyCenter {
-    private static let signature: OSType = 0x574E_5350 // 'WNSP'
-    private static let logger = Logger(subsystem: "dev.local.WindowSnap", category: "HotKey")
+    private static let signature: OSType = 0x4D43_504C // 'MCPL'
+    private static let logger = Logger(subsystem: "dev.local.mac-command-palette", category: "HotKey")
 
     private var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
     private var handlers: [UInt32: @MainActor () -> Void] = [:]

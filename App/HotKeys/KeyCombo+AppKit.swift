@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-// KeyCombo の本体は WindowSnapCore/CommandRegistry.swift にある。
+// KeyCombo の本体は Core/CommandRegistry.swift にある。
 // ここでは AppKit に依存する変換(キー入力から作る、表示する)だけを書く。
 
 // MARK: - キーの入力から作る

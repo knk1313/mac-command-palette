@@ -7,24 +7,24 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		0A0000000000000000000004 /* WindowSnap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WindowSnap.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		0A0000000000000000000005 /* WindowSnapTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WindowSnapTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A0000000000000000000004 /* mac-command-palette.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "mac-command-palette.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A0000000000000000000005 /* mac-command-palette-tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = mac-command-palette-tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		0A0000000000000000000010 /* WindowSnap */ = {
+		0A0000000000000000000010 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WindowSnap;
+			path = App;
 			sourceTree = "<group>";
 		};
-		0A0000000000000000000011 /* WindowSnapCore */ = {
+		0A0000000000000000000011 /* Core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WindowSnapCore;
+			path = Core;
 			sourceTree = "<group>";
 		};
-		0A0000000000000000000012 /* WindowSnapTests */ = {
+		0A0000000000000000000012 /* Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = WindowSnapTests;
+			path = Tests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -50,9 +50,9 @@
 		0A0000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
-				0A0000000000000000000010 /* WindowSnap */,
-				0A0000000000000000000011 /* WindowSnapCore */,
-				0A0000000000000000000012 /* WindowSnapTests */,
+				0A0000000000000000000010 /* App */,
+				0A0000000000000000000011 /* Core */,
+				0A0000000000000000000012 /* Tests */,
 				0A0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -60,8 +60,8 @@
 		0A0000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				0A0000000000000000000004 /* WindowSnap.app */,
-				0A0000000000000000000005 /* WindowSnapTests.xctest */,
+				0A0000000000000000000004 /* mac-command-palette.app */,
+				0A0000000000000000000005 /* mac-command-palette-tests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -69,9 +69,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		0A0000000000000000000020 /* WindowSnap */ = {
+		0A0000000000000000000020 /* App */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0A0000000000000000000043 /* Build configuration list for PBXNativeTarget "WindowSnap" */;
+			buildConfigurationList = 0A0000000000000000000043 /* Build configuration list for PBXNativeTarget "mac-command-palette" */;
 			buildPhases = (
 				0A0000000000000000000030 /* Sources */,
 				0A0000000000000000000031 /* Frameworks */,
@@ -82,19 +82,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				0A0000000000000000000010 /* WindowSnap */,
-				0A0000000000000000000011 /* WindowSnapCore */,
+				0A0000000000000000000010 /* App */,
+				0A0000000000000000000011 /* Core */,
 			);
-			name = WindowSnap;
+			name = "mac-command-palette";
 			packageProductDependencies = (
 			);
-			productName = WindowSnap;
-			productReference = 0A0000000000000000000004 /* WindowSnap.app */;
+			productName = "mac-command-palette";
+			productReference = 0A0000000000000000000004 /* mac-command-palette.app */;
 			productType = "com.apple.product-type.application";
 		};
-		0A0000000000000000000021 /* WindowSnapTests */ = {
+		0A0000000000000000000021 /* Tests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0A0000000000000000000046 /* Build configuration list for PBXNativeTarget "WindowSnapTests" */;
+			buildConfigurationList = 0A0000000000000000000046 /* Build configuration list for PBXNativeTarget "mac-command-palette-tests" */;
 			buildPhases = (
 				0A0000000000000000000033 /* Sources */,
 				0A0000000000000000000034 /* Frameworks */,
@@ -104,14 +104,14 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				0A0000000000000000000011 /* WindowSnapCore */,
-				0A0000000000000000000012 /* WindowSnapTests */,
+				0A0000000000000000000011 /* Core */,
+				0A0000000000000000000012 /* Tests */,
 			);
-			name = WindowSnapTests;
+			name = "mac-command-palette-tests";
 			packageProductDependencies = (
 			);
-			productName = WindowSnapTests;
-			productReference = 0A0000000000000000000005 /* WindowSnapTests.xctest */;
+			productName = "mac-command-palette-tests";
+			productReference = 0A0000000000000000000005 /* mac-command-palette-tests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -132,7 +132,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 0A0000000000000000000040 /* Build configuration list for PBXProject "WindowSnap" */;
+			buildConfigurationList = 0A0000000000000000000040 /* Build configuration list for PBXProject "mac-command-palette" */;
 			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -146,8 +146,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				0A0000000000000000000020 /* WindowSnap */,
-				0A0000000000000000000021 /* WindowSnapTests */,
+				0A0000000000000000000020 /* App */,
+				0A0000000000000000000021 /* Tests */,
 			);
 		};
 /* End PBXProject section */
@@ -234,7 +234,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = WindowSnap;
+				INFOPLIST_KEY_CFBundleDisplayName = "mac-command-palette";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -242,7 +242,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.local.WindowSnap;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.local.mac-command-palette";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -258,7 +258,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = WindowSnap;
+				INFOPLIST_KEY_CFBundleDisplayName = "mac-command-palette";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -266,7 +266,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.local.WindowSnap;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.local.mac-command-palette";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -280,7 +280,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.local.WindowSnapTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.local.mac-command-palette-tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -294,7 +294,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.local.WindowSnapTests;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.local.mac-command-palette-tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -302,7 +302,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0A0000000000000000000040 /* Build configuration list for PBXProject "WindowSnap" */ = {
+		0A0000000000000000000040 /* Build configuration list for PBXProject "mac-command-palette" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0A0000000000000000000041 /* Debug */,
@@ -311,7 +311,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0A0000000000000000000043 /* Build configuration list for PBXNativeTarget "WindowSnap" */ = {
+		0A0000000000000000000043 /* Build configuration list for PBXNativeTarget "mac-command-palette" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0A0000000000000000000044 /* Debug */,
@@ -320,7 +320,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0A0000000000000000000046 /* Build configuration list for PBXNativeTarget "WindowSnapTests" */ = {
+		0A0000000000000000000046 /* Build configuration list for PBXNativeTarget "mac-command-palette-tests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0A0000000000000000000047 /* Debug */,

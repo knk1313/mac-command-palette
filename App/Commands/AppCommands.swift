@@ -19,7 +19,7 @@ enum AppCommands {
                 isChecked: { LoginItem.isEnabled },
                 perform: toggleLoginItem
             ),
-            AppCommand(id: quit, title: "WindowSnap を終了", perform: { NSApp.terminate(nil) }),
+            AppCommand(id: quit, title: "mac-command-palette を終了", perform: { NSApp.terminate(nil) }),
         ]
     }
 

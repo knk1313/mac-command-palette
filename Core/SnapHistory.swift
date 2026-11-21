@@ -1,8 +1,8 @@
 import CoreGraphics
 
-/// 1 枚のウィンドウについて、WindowSnap が最後に動かしたときの記録。
+/// 1 枚のウィンドウについて、このアプリが最後に動かしたときの記録。
 struct WindowRecord: Equatable {
-    /// WindowSnap で動かし始める前の frame。「元に戻す」でここへ戻す
+    /// このアプリで動かし始める前の frame。「元に戻す」でここへ戻す
     var original: CGRect
     /// 最後に動かしたあとの、実際の frame
     var applied: CGRect
@@ -15,7 +15,7 @@ enum SnapHistory {
     /// アプリが大きさを文字の幅などに合わせて丸めることがあるため、少しの差は同じとみなす
     static let tolerance: CGFloat = 2
 
-    /// ウィンドウが、WindowSnap が最後に置いた状態のままか
+    /// ウィンドウが、このアプリが最後に置いた状態のままか
     static func isStillApplied(_ record: WindowRecord?, current: CGRect) -> Bool {
         guard let record else { return false }
         let a = record.applied
@@ -27,7 +27,7 @@ enum SnapHistory {
 
     /// 「元に戻す」の戻り先として保存する frame。
     ///
-    /// WindowSnap で置いた状態から続けて動かすときは、最初の記録を残す。
+    /// このアプリで置いた状態から続けて動かすときは、最初の記録を残す。
     /// そうすると、左半分 → 最大化 → 元に戻す、で最初の位置に戻る。
     /// 自分で動かしたあとなら、今の frame を新しい戻り先にする。
     static func originalFrame(record: WindowRecord?, current: CGRect) -> CGRect {
