@@ -1,4 +1,4 @@
-# mac-command-palette
+# Mac Command Palette
 
 キーボードのショートカットだけで、前面のウィンドウを画面の左半分・右半分・最大化などに動かすmacOSのアプリ。WindowsのWin+矢印キーに近い操作を、メニューバーに常駐する軽いアプリで実現する。
 
@@ -49,7 +49,7 @@ Xcodeで`⌘R`を押すと起動する。コマンドでビルドするときは
 xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -configuration Release -derivedDataPath build build
 ```
 
-できたアプリは`build/Build/Products/Release/mac-command-palette.app`にある。`/Applications`へ写してから使うと、ログイン時の起動も安定する。
+できたアプリは`build/Build/Products/Release/Mac Command Palette.app`にある。`/Applications`へ写してから使うと、ログイン時の起動も安定する。
 
 テストは次のコマンドで実行する。
 
@@ -61,15 +61,15 @@ xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -d
 
 ウィンドウを動かすには、アクセシビリティの許可が必要になる。
 
-1. mac-command-paletteを起動する。許可がなければ案内のウィンドウが出る
+1. Mac Command Paletteを起動する。許可がなければ案内のウィンドウが出る
 2. 「システム設定を開く」を押す
-3. 「プライバシーとセキュリティ」→「アクセシビリティ」で、mac-command-paletteをオンにする
+3. 「プライバシーとセキュリティ」→「アクセシビリティ」で、Mac Command Paletteをオンにする
 
 許可すると、案内のウィンドウは自動で閉じる。アプリを再起動しなくても、そのまま使える。
 
 ### ビルドし直したときの注意
 
-このアプリは開発者の証明書で署名せず、手元でだけ動く署名（ad-hoc署名）でビルドする。ビルドし直すたびに、macOSからは別のアプリとして扱われ、許可が外れることがある。その場合は、アクセシビリティの一覧からmac-command-paletteを「-」で消し、もう一度許可する。
+このアプリは開発者の証明書で署名せず、手元でだけ動く署名（ad-hoc署名）でビルドする。ビルドし直すたびに、macOSからは別のアプリとして扱われ、許可が外れることがある。その場合は、アクセシビリティの一覧からMac Command Paletteを「-」で消し、もう一度許可する。
 
 Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilities」でチームを選ぶと、ビルドし直しても許可が残る。
 

@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		0A0000000000000000000004 /* mac-command-palette.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "mac-command-palette.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A0000000000000000000004 /* Mac Command Palette.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mac Command Palette.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A0000000000000000000005 /* mac-command-palette-tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = mac-command-palette-tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -60,7 +60,7 @@
 		0A0000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				0A0000000000000000000004 /* mac-command-palette.app */,
+				0A0000000000000000000004 /* Mac Command Palette.app */,
 				0A0000000000000000000005 /* mac-command-palette-tests.xctest */,
 			);
 			name = Products;
@@ -89,7 +89,7 @@
 			packageProductDependencies = (
 			);
 			productName = "mac-command-palette";
-			productReference = 0A0000000000000000000004 /* mac-command-palette.app */;
+			productReference = 0A0000000000000000000004 /* Mac Command Palette.app */;
 			productType = "com.apple.product-type.application";
 		};
 		0A0000000000000000000021 /* Tests */ = {
@@ -234,7 +234,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "mac-command-palette";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mac Command Palette";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -243,7 +243,7 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.local.mac-command-palette";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = "Mac Command Palette";
 			};
 			name = Debug;
 		};
@@ -258,7 +258,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "mac-command-palette";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mac Command Palette";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -267,7 +267,7 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.local.mac-command-palette";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = "Mac Command Palette";
 			};
 			name = Release;
 		};

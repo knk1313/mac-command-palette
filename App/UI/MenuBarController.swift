@@ -20,7 +20,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         super.init()
 
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: "mac-command-palette")
+            let image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: "Mac Command Palette")
             image?.isTemplate = true
             button.image = image
         }

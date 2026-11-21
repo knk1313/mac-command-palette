@@ -28,7 +28,7 @@ enum AppCommands {
             ),
             AppCommand(
                 id: quit,
-                title: "mac-command-palette を終了",
+                title: "Mac Command Palette を終了",
                 menuShortcut: KeyCombo(keyCode: kVK_ANSI_Q, carbonModifiers: cmdKey),
                 perform: { NSApp.terminate(nil) }
             ),

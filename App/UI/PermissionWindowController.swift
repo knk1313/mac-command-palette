@@ -26,7 +26,7 @@ final class PermissionWindowController {
     private func makeWindow() -> NSWindow {
         let view = PermissionView(openSettings: AccessibilityPermission.openSystemSettings)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "mac-command-palette"
+        window.title = "Mac Command Palette"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         closeObserver = NotificationCenter.default.addObserver(
@@ -67,10 +67,10 @@ private struct PermissionView: View {
             Label("アクセシビリティの許可が必要です", systemImage: "hand.raised.fill")
                 .font(.headline)
 
-            Text("mac-command-palette は、前面のウィンドウの位置と大きさを変えるために、macOS のアクセシビリティ機能を使います。")
+            Text("Mac Command Palette は、前面のウィンドウの位置と大きさを変えるために、macOS のアクセシビリティ機能を使います。")
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("「システム設定を開く」を押し、「プライバシーとセキュリティ」→「アクセシビリティ」で mac-command-palette をオンにしてください。許可すると、アプリを再起動しなくてもそのまま使えます。")
+            Text("「システム設定を開く」を押し、「プライバシーとセキュリティ」→「アクセシビリティ」で Mac Command Palette をオンにしてください。許可すると、アプリを再起動しなくてもそのまま使えます。")
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(.secondary)
 
