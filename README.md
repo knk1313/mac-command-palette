@@ -75,7 +75,7 @@ Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilitie
 
 ## メニューと設定
 
-メニューバーのアイコンから、次の操作ができる。
+メニューバーのアイコンから、次の操作ができる。メニューの項目は、登録したコマンドから作る。
 
 - 各操作の実行
 - 設定画面を開く
@@ -84,24 +84,36 @@ Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilitie
 
 設定画面では、次の項目を変えられる。設定は`UserDefaults`に保存する。
 
-- 各操作のショートカット。ボタンを押してから新しいキーを押す。`⌃`、`⌥`、`⌘`のどれかを含める
+- 各コマンドのショートカット。ボタンを押してから新しいキーを押す。`⌃`、`⌥`、`⌘`のどれかを含める。設定を開く・ログイン時の起動・終了にも割り当てられる（既定はなし）
 - ウィンドウ間の余白（0〜100px）。画面の端との間と、隣のウィンドウとの間に同じ幅の余白を入れる
 - 左半分と右半分を続けて押したときの、幅の切り替えのオンとオフ
+
+## コマンドの仕組み
+
+各操作（左半分、最大化、設定を開くなど）は、ID・表示名・既定のショートカット・実行の処理を持つ「コマンド」として、`CommandRegistry`に1か所で登録する。ホットキー、メニューバー、設定画面のショートカットの一覧は、どれもこの登録内容から作る。
+
+- コマンドの定義：ウィンドウの操作は`WindowSnap/Commands/WindowCommands.swift`、アプリの操作は`WindowSnap/Commands/AppCommands.swift`に書く
+- 登録：`AppDelegate.makeCommands()`で、定義をまとまりごとに登録する。まとまりの間には、メニューで区切り線が入る
+- 呼び出し：どの呼び出し口からも`CommandRegistry.run(_:)`で実行する。ランチャーのような呼び出し口を足すときは、`CommandRegistry.commands`で一覧を取り、選ばれたコマンドの`run`を呼ぶ
+- ショートカットの設定は、コマンドのID（`window.leftHalf`など）をキーにして保存する。IDは保存のキーになるため、一度決めたら変えない
 
 ## ファイルの構成
 
 ```text
-window-snap/
+mac-command-palette/
 ├── WindowSnap.xcodeproj/
 ├── WindowSnap/                  # アプリ本体（AppKit、Accessibility API、Carbonに触る部分）
 │   ├── main.swift               # 起動
-│   ├── AppDelegate.swift        # 部品の組み立てとショートカットの登録
+│   ├── AppDelegate.swift        # コマンドの登録と、ホットキー・メニューの組み立て
+│   ├── Commands/                # コマンドの定義（ウィンドウの操作、アプリの操作）
 │   ├── Accessibility/           # 権限の確認と、ウィンドウの位置と大きさの読み書き
-│   ├── HotKeys/                 # グローバルホットキーとキーの組み合わせ
-│   ├── Windowing/               # 操作の実行と、ウィンドウごとの記録
+│   ├── HotKeys/                 # グローバルホットキーと、キーの組み合わせの表示
+│   ├── Windowing/               # ウィンドウの操作の実行と、ウィンドウごとの記録
 │   ├── Settings/                # 設定の保存と、ログイン時の起動
 │   └── UI/                      # メニューバー、設定画面、権限の案内
-├── WindowSnapCore/              # 純粋関数（アプリとテストの両方でコンパイルする）
+├── WindowSnapCore/              # 純粋関数とデータ（アプリとテストの両方でコンパイルする）
+│   ├── CommandRegistry.swift    # コマンドの登録と実行の呼び出し口
+│   ├── KeyBindingCoding.swift   # ショートカットの設定の保存形式
 │   ├── CoordinateConverter.swift  # Cocoa座標とAX座標の変換
 │   ├── ScreenResolver.swift     # 今の画面と隣の画面を決める
 │   ├── LayoutCalculator.swift   # 画面の領域から目標の位置と大きさを計算する
