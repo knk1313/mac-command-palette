@@ -63,13 +63,15 @@ struct AXWindow {
     ///
     /// 戻り値は、設定し終えたあとの実際の frame。
     @discardableResult
-    func setFrame(_ target: CGRect, keepingInside bounds: CGRect) -> CGRect? {
+    /// bounds が nil なら補正しない(「元に戻す」で、利用者が置いた位置をそのまま再現するとき)。
+    func setFrame(_ target: CGRect, keepingInside bounds: CGRect?) -> CGRect? {
         withEnhancedUserInterfaceDisabled {
             setPosition(target.origin)
             setSize(target.size)
             setPosition(target.origin)
 
             guard let actual = frame else { return nil }
+            guard let bounds else { return actual }
             let corrected = LayoutCalculator.clamp(actual, into: bounds)
             guard corrected.origin != actual.origin else { return actual }
             setPosition(corrected.origin)

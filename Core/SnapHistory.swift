@@ -37,6 +37,19 @@ enum SnapHistory {
         return current
     }
 
+    /// 「元に戻す」で置く frame。
+    ///
+    /// 元の frame がどれかの画面と重なっていれば、そのまま返す。Dock の裏にかかっていたり、
+    /// 画面の端から少し出ていたりしても、利用者が置いた位置なので直さない。
+    /// どの画面とも重ならない(そのディスプレイが外された)ときだけ、いちばん近い画面の内側に収める。
+    static func restoredFrame(_ original: CGRect, displays: [DisplayArea]) -> CGRect {
+        if displays.contains(where: { $0.frame.intersects(original) }) {
+            return original
+        }
+        guard let index = ScreenResolver.displayIndex(for: original, in: displays) else { return original }
+        return LayoutCalculator.clamp(original, into: displays[index].visibleFrame)
+    }
+
     /// 幅の切り替えの段階(0: 1/2、1: 1/3、2: 2/3)。
     ///
     /// 同じウィンドウで同じ操作を続けて押し、その間にウィンドウが動かされていなければ次の段階へ進む。

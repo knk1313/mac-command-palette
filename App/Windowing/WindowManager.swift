@@ -34,7 +34,7 @@ final class WindowManager {
         let record = history.record(for: key)
 
         if action == .restore {
-            restore(window, key: key, record: record, displays: displays, fallback: index)
+            restore(window, key: key, record: record, displays: displays)
             return
         }
 
@@ -100,11 +100,11 @@ final class WindowManager {
         }
     }
 
-    private func restore(_ window: AXWindow, key: WindowKey, record: WindowRecord?, displays: [DisplayArea], fallback: Int) {
+    private func restore(_ window: AXWindow, key: WindowKey, record: WindowRecord?, displays: [DisplayArea]) {
         guard let original = record?.original else { return }
-        // 元の frame がある画面に収める。その画面が外されていたら今の画面に収める
-        let index = ScreenResolver.displayIndex(for: original, in: displays) ?? fallback
-        window.setFrame(original, keepingInside: displays[index].visibleFrame)
+        // 元の位置にそのまま戻す。画面の内側に収める補正はかけない(Dock の裏にかかっていた位置なども再現する)
+        let target = SnapHistory.restoredFrame(original, displays: displays)
+        window.setFrame(target, keepingInside: nil)
         history.remove(key)
     }
 

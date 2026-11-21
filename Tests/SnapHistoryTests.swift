@@ -64,3 +64,46 @@ final class SnapHistoryTests: XCTestCase {
         XCTAssertEqual(SnapHistory.cycleStep(for: .topLeft, record: quarter, current: leftHalf, cycleEnabled: true), 0)
     }
 }
+
+/// 「元に戻す」で置く位置
+final class RestoredFrameTests: XCTestCase {
+    /// メイン画面(AX 座標)。下に Dock 70pt
+    private let primary = DisplayArea(
+        frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+        visibleFrame: CGRect(x: 0, y: 25, width: 1440, height: 805)
+    )
+    private let right = DisplayArea(
+        frame: CGRect(x: 1440, y: -180, width: 1920, height: 1080),
+        visibleFrame: CGRect(x: 1440, y: -155, width: 1920, height: 1055)
+    )
+
+    func testWindowInsideVisibleFrameIsRestoredAsIs() {
+        let original = CGRect(x: 200, y: 150, width: 800, height: 600)
+        XCTAssertEqual(SnapHistory.restoredFrame(original, displays: [primary]), original)
+    }
+
+    func testWindowBehindDockIsRestoredWithoutShifting() {
+        // 下端が Dock の裏(y 830〜900)にかかっていた
+        let original = CGRect(x: 100, y: 300, width: 900, height: 580)
+        XCTAssertEqual(SnapHistory.restoredFrame(original, displays: [primary]), original)
+    }
+
+    func testWindowPartlyOffScreenIsRestoredWithoutShifting() {
+        // 右端が画面の外に 160pt 出ていた
+        let original = CGRect(x: 1000, y: 100, width: 600, height: 400)
+        XCTAssertEqual(SnapHistory.restoredFrame(original, displays: [primary]), original)
+    }
+
+    func testWindowOnSecondDisplayIsRestoredAsIs() {
+        let original = CGRect(x: 2000, y: -100, width: 700, height: 500)
+        XCTAssertEqual(SnapHistory.restoredFrame(original, displays: [primary, right]), original)
+    }
+
+    func testWindowOnDisconnectedDisplayIsMovedIntoNearestDisplay() {
+        // 右のディスプレイにあったが、そのディスプレイが外された
+        let original = CGRect(x: 2000, y: -100, width: 700, height: 500)
+        let restored = SnapHistory.restoredFrame(original, displays: [primary])
+        XCTAssertEqual(restored.size, original.size)
+        XCTAssertTrue(primary.visibleFrame.contains(restored), "\(restored)")
+    }
+}
