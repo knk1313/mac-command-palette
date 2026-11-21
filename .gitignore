@@ -3,3 +3,21 @@ build/
 DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# OS・エディター
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# 秘密情報（.env.example だけを追跡する）
+.env
+.env.*
+!.env.example
+
+# Claude Code の個人設定
+.claude/settings.local.json
+.claude/.credentials.json
+
+# ログ
+*.log
