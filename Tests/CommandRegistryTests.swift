@@ -56,6 +56,21 @@ final class CommandRegistryTests: XCTestCase {
         XCTAssertFalse(registry.addSection([]))
     }
 
+    func testMenuShortcutIsNotAGlobalDefault() {
+        let registry = CommandRegistry()
+        let quit = AppCommand(id: "app.quit", title: "終了", menuShortcut: combo, perform: {})
+        registry.addSection([quit])
+        XCTAssertEqual(registry.defaultKeyBindings, [:], "メニューの中だけのショートカットは、ホットキーとして登録しない")
+    }
+
+    func testMenuDisplayPrefersAssignedShortcut() {
+        let assigned = KeyCombo(keyCode: 12, carbonModifiers: 6144)
+        let quit = AppCommand(id: "app.quit", title: "終了", menuShortcut: combo, perform: {})
+        XCTAssertEqual(quit.menuDisplayShortcut(keyBindings: [:]), combo)
+        XCTAssertEqual(quit.menuDisplayShortcut(keyBindings: ["app.quit": assigned]), assigned)
+        XCTAssertNil(command("a.one").menuDisplayShortcut(keyBindings: [:]))
+    }
+
     func testDefaultKeyBindingsCollectOnlyCommandsWithShortcut() {
         let registry = CommandRegistry()
         registry.addSection([command("a.one", shortcut: combo), command("a.two")])

@@ -40,11 +40,20 @@ struct AppCommand {
     let id: CommandID
     /// メニューや設定画面、ランチャーの一覧に出す名前
     let title: String
-    /// 既定のショートカット。利用者は設定画面で変えられる
+    /// 既定のショートカット。どのアプリを使っていても効く。利用者は設定画面で変えられる
     var defaultShortcut: KeyCombo?
+    /// メニューを開いている間だけ効くショートカット(設定…の ⌘, や終了の ⌘Q)。
+    /// ほかのアプリの操作は奪わない。設定画面では変えない
+    var menuShortcut: KeyCombo?
     /// オンとオフを切り替えるコマンドの、今の状態。メニューのチェックに使う
     var isChecked: (@MainActor () -> Bool)?
     let perform: @MainActor () -> Void
+
+    /// メニューの項目に表示するショートカット。
+    /// 設定画面で割り当てたショートカットがあればそれを、なければメニューの中だけのショートカットを使う
+    func menuDisplayShortcut(keyBindings: [CommandID: KeyCombo]) -> KeyCombo? {
+        keyBindings[id] ?? menuShortcut
+    }
 }
 
 /// コマンドを 1 か所に登録しておく場所。

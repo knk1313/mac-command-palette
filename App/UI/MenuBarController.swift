@@ -33,7 +33,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     /// メニューに表示するショートカットを更新する
     func update(keyBindings: [CommandID: KeyCombo]) {
         for (id, item) in commandItems {
-            let combo = keyBindings[id]
+            let combo = commands.command(for: id)?.menuDisplayShortcut(keyBindings: keyBindings)
             item.keyEquivalent = combo?.menuKeyEquivalent ?? ""
             item.keyEquivalentModifierMask = combo?.menuModifierMask ?? []
         }
