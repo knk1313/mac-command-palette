@@ -6,24 +6,24 @@
 
 - ウィンドウが、メニューバーやDockに重なる位置、または画面の外に置かれる
 - マルチディスプレイの配置（上下・左右、解像度違い）で、ウィンドウが別の画面に飛ぶ、またはずれる
-- Cocoa座標とAX座標の変換を、`WindowSnapCore/CoordinateConverter.swift`の外に書く
+- Cocoa座標とAX座標の変換を、`Core/CoordinateConverter.swift`の外に書く
 - 操作できないウィンドウ（フルスクリーン、最小化中、固定サイズ）や応答しないアプリで、クラッシュする、またはメインスレッドが止まる
 - アクセシビリティの許可がないときにクラッシュする、または許可した後に再起動が要る
 - ホットキーの二重登録や解除漏れ。設定画面でキーを入力している間に、ホットキーが動く
 - 操作をコマンドの登録（`CommandRegistry`）を通さずに、ホットキーやメニューへ直接つなぐ
 - 保存した設定（ショートカット、余白など）が、更新の後に読めなくなる、または消える
-- 純粋関数（`WindowSnapCore/`）を変えたのに、テストを足していない
+- 純粋関数（`Core/`）を変えたのに、テストを足していない
 - READMEが、実装と違うショートカットや手順を書いている
 
 ## 重く見る場所
 
 壊れたときの痛みが大きく、人間が必ず読む場所。
 
-- `WindowSnapCore/CoordinateConverter.swift`、`WindowSnapCore/ScreenResolver.swift`（座標系と画面の判定）
-- `WindowSnap/Accessibility/`（AX APIの呼び出し）
-- `WindowSnap/HotKeys/HotKeyCenter.swift`（CarbonのC関数とポインタ）
-- `WindowSnap/Settings/AppSettings.swift`、`WindowSnapCore/KeyBindingCoding.swift`（保存の形式）
-- `WindowSnap.xcodeproj/project.pbxproj`（署名、`LSUIElement`、サンドボックスの設定）
+- `Core/CoordinateConverter.swift`、`Core/ScreenResolver.swift`（座標系と画面の判定）
+- `App/Accessibility/`（AX APIの呼び出し）
+- `App/HotKeys/HotKeyCenter.swift`（CarbonのC関数とポインタ）
+- `App/Settings/AppSettings.swift`、`Core/KeyBindingCoding.swift`（保存の形式）
+- `mac-command-palette.xcodeproj/project.pbxproj`（署名、`LSUIElement`、サンドボックスの設定）
 - `.github/workflows/`
 
 ## 見なくてよいパス

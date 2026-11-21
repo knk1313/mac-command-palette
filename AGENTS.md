@@ -17,9 +17,9 @@
 
 | 用途 | コマンド |
 | --- | --- |
-| ビルド | `xcodebuild -project WindowSnap.xcodeproj -scheme WindowSnap -configuration Debug -derivedDataPath build build` |
-| テスト | `xcodebuild -project WindowSnap.xcodeproj -scheme WindowSnap -derivedDataPath build test` |
-| 起動 | `open build/Build/Products/Debug/WindowSnap.app`（先にビルドする。ウィンドウの操作にはアクセシビリティの許可が要る） |
+| ビルド | `xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -configuration Debug -derivedDataPath build build` |
+| テスト | `xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -derivedDataPath build test` |
+| 起動 | `open build/Build/Products/Debug/mac-command-palette.app`（先にビルドする。ウィンドウの操作にはアクセシビリティの許可が要る） |
 
 ## 完了の前に確かめる
 

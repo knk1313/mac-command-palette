@@ -1,4 +1,4 @@
-# WindowSnap
+# mac-command-palette
 
 キーボードのショートカットだけで、前面のウィンドウを画面の左半分・右半分・最大化などに動かすmacOSのアプリ。WindowsのWin+矢印キーに近い操作を、メニューバーに常駐する軽いアプリで実現する。
 
@@ -29,7 +29,7 @@
 ### 動作の詳細
 
 - 左半分と右半分は、続けて押すと幅が1/2、1/3、2/3の順に変わる。設定画面で切れる
-- 元に戻すと、WindowSnapで動かし始める前の位置と大きさに戻る。左半分にしてから最大化しても、左半分にする前の状態に戻る
+- 元に戻すと、このアプリで動かし始める前の位置と大きさに戻る。左半分にしてから最大化しても、左半分にする前の状態に戻る
 - 隣のディスプレイへ移すときは、画面に対する位置と大きさの比率を保つ。解像度の違う画面へ移しても、左半分のウィンドウは左半分のままになる。端の画面からは反対の端の画面へ移る
 - ウィンドウの中心がある画面を「今の画面」とする
 - フルスクリーンのウィンドウ、最小化したウィンドウ、大きさを変えられないウィンドウには何もしない
@@ -40,36 +40,36 @@
 Xcodeで開いてビルドする。
 
 ```bash
-open WindowSnap.xcodeproj
+open mac-command-palette.xcodeproj
 ```
 
 Xcodeで`⌘R`を押すと起動する。コマンドでビルドするときは次のとおり。
 
 ```bash
-xcodebuild -project WindowSnap.xcodeproj -scheme WindowSnap -configuration Release -derivedDataPath build build
+xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -configuration Release -derivedDataPath build build
 ```
 
-できたアプリは`build/Build/Products/Release/WindowSnap.app`にある。`/Applications`へ写してから使うと、ログイン時の起動も安定する。
+できたアプリは`build/Build/Products/Release/mac-command-palette.app`にある。`/Applications`へ写してから使うと、ログイン時の起動も安定する。
 
 テストは次のコマンドで実行する。
 
 ```bash
-xcodebuild -project WindowSnap.xcodeproj -scheme WindowSnap -derivedDataPath build test
+xcodebuild -project mac-command-palette.xcodeproj -scheme mac-command-palette -derivedDataPath build test
 ```
 
 ## アクセシビリティの許可
 
 ウィンドウを動かすには、アクセシビリティの許可が必要になる。
 
-1. WindowSnapを起動する。許可がなければ案内のウィンドウが出る
+1. mac-command-paletteを起動する。許可がなければ案内のウィンドウが出る
 2. 「システム設定を開く」を押す
-3. 「プライバシーとセキュリティ」→「アクセシビリティ」で、WindowSnapをオンにする
+3. 「プライバシーとセキュリティ」→「アクセシビリティ」で、mac-command-paletteをオンにする
 
 許可すると、案内のウィンドウは自動で閉じる。アプリを再起動しなくても、そのまま使える。
 
 ### ビルドし直したときの注意
 
-このアプリは開発者の証明書で署名せず、手元でだけ動く署名（ad-hoc署名）でビルドする。ビルドし直すたびに、macOSからは別のアプリとして扱われ、許可が外れることがある。その場合は、アクセシビリティの一覧からWindowSnapを「-」で消し、もう一度許可する。
+このアプリは開発者の証明書で署名せず、手元でだけ動く署名（ad-hoc署名）でビルドする。ビルドし直すたびに、macOSからは別のアプリとして扱われ、許可が外れることがある。その場合は、アクセシビリティの一覧からmac-command-paletteを「-」で消し、もう一度許可する。
 
 Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilities」でチームを選ぶと、ビルドし直しても許可が残る。
 
@@ -92,7 +92,7 @@ Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilitie
 
 各操作（左半分、最大化、設定を開くなど）は、ID・表示名・既定のショートカット・実行の処理を持つ「コマンド」として、`CommandRegistry`に1か所で登録する。ホットキー、メニューバー、設定画面のショートカットの一覧は、どれもこの登録内容から作る。
 
-- コマンドの定義：ウィンドウの操作は`WindowSnap/Commands/WindowCommands.swift`、アプリの操作は`WindowSnap/Commands/AppCommands.swift`に書く
+- コマンドの定義：ウィンドウの操作は`App/Commands/WindowCommands.swift`、アプリの操作は`App/Commands/AppCommands.swift`に書く
 - 登録：`AppDelegate.makeCommands()`で、定義をまとまりごとに登録する。まとまりの間には、メニューで区切り線が入る
 - 呼び出し：どの呼び出し口からも`CommandRegistry.run(_:)`で実行する。ランチャーのような呼び出し口を足すときは、`CommandRegistry.commands`で一覧を取り、選ばれたコマンドの`run`を呼ぶ
 - ショートカットの設定は、コマンドのID（`window.leftHalf`など）をキーにして保存する。IDは保存のキーになるため、一度決めたら変えない
@@ -101,8 +101,8 @@ Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilitie
 
 ```text
 mac-command-palette/
-├── WindowSnap.xcodeproj/
-├── WindowSnap/                  # アプリ本体（AppKit、Accessibility API、Carbonに触る部分）
+├── mac-command-palette.xcodeproj/
+├── App/                         # アプリ本体（AppKit、Accessibility API、Carbonに触る部分）
 │   ├── main.swift               # 起動
 │   ├── AppDelegate.swift        # コマンドの登録と、ホットキー・メニューの組み立て
 │   ├── Commands/                # コマンドの定義（ウィンドウの操作、アプリの操作）
@@ -111,12 +111,12 @@ mac-command-palette/
 │   ├── Windowing/               # ウィンドウの操作の実行と、ウィンドウごとの記録
 │   ├── Settings/                # 設定の保存と、ログイン時の起動
 │   └── UI/                      # メニューバー、設定画面、権限の案内
-├── WindowSnapCore/              # 純粋関数とデータ（アプリとテストの両方でコンパイルする）
+├── Core/                        # 純粋関数とデータ（アプリとテストの両方でコンパイルする）
 │   ├── CommandRegistry.swift    # コマンドの登録と実行の呼び出し口
 │   ├── KeyBindingCoding.swift   # ショートカットの設定の保存形式
 │   ├── CoordinateConverter.swift  # Cocoa座標とAX座標の変換
 │   ├── ScreenResolver.swift     # 今の画面と隣の画面を決める
 │   ├── LayoutCalculator.swift   # 画面の領域から目標の位置と大きさを計算する
 │   └── SnapHistory.swift        # 元に戻す先と、幅の切り替えの段階を決める
-└── WindowSnapTests/             # XCTest（マルチディスプレイの配置を含む）
+└── Tests/                       # XCTest（マルチディスプレイの配置を含む）
 ```
