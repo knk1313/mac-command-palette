@@ -1,39 +1,8 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// グローバルホットキー 1 つ分のキーの組み合わせ。
-struct KeyCombo: Hashable, Codable {
-    /// 仮想キーコード(kVK_...)
-    var keyCode: UInt32
-    /// Carbon の修飾キー(controlKey、optionKey、shiftKey、cmdKey の組み合わせ)
-    var carbonModifiers: UInt32
-
-    init(keyCode: Int, carbonModifiers: Int) {
-        self.keyCode = UInt32(keyCode)
-        self.carbonModifiers = UInt32(carbonModifiers)
-    }
-}
-
-// MARK: - 既定のショートカット
-
-enum DefaultKeyBindings {
-    private static let controlOption = controlKey | optionKey
-    private static let controlOptionShift = controlKey | optionKey | shiftKey
-
-    static let all: [SnapAction: KeyCombo] = [
-        .leftHalf: KeyCombo(keyCode: kVK_LeftArrow, carbonModifiers: controlOption),
-        .rightHalf: KeyCombo(keyCode: kVK_RightArrow, carbonModifiers: controlOption),
-        .maximize: KeyCombo(keyCode: kVK_UpArrow, carbonModifiers: controlOption),
-        .restore: KeyCombo(keyCode: kVK_DownArrow, carbonModifiers: controlOption),
-        .topLeft: KeyCombo(keyCode: kVK_ANSI_U, carbonModifiers: controlOption),
-        .topRight: KeyCombo(keyCode: kVK_ANSI_I, carbonModifiers: controlOption),
-        .bottomLeft: KeyCombo(keyCode: kVK_ANSI_J, carbonModifiers: controlOption),
-        .bottomRight: KeyCombo(keyCode: kVK_ANSI_K, carbonModifiers: controlOption),
-        .center: KeyCombo(keyCode: kVK_ANSI_C, carbonModifiers: controlOption),
-        .previousDisplay: KeyCombo(keyCode: kVK_LeftArrow, carbonModifiers: controlOptionShift),
-        .nextDisplay: KeyCombo(keyCode: kVK_RightArrow, carbonModifiers: controlOptionShift),
-    ]
-}
+// KeyCombo の本体は WindowSnapCore/CommandRegistry.swift にある。
+// ここでは AppKit に依存する変換(キー入力から作る、表示する)だけを書く。
 
 // MARK: - キーの入力から作る
 
