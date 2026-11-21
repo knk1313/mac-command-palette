@@ -8,11 +8,13 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController {
     private let settings: AppSettings
+    private let commands: CommandRegistry
     private let onRecordingChange: (Bool) -> Void
     private var window: NSWindow?
 
-    init(settings: AppSettings, onRecordingChange: @escaping (Bool) -> Void) {
+    init(settings: AppSettings, commands: CommandRegistry, onRecordingChange: @escaping (Bool) -> Void) {
         self.settings = settings
+        self.commands = commands
         self.onRecordingChange = onRecordingChange
     }
 
@@ -27,7 +29,10 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = SettingsView(settings: settings, onRecordingChange: onRecordingChange)
+        let sections = commands.sections.map { section in
+            section.map { CommandSummary(id: $0.id, title: $0.title) }
+        }
+        let view = SettingsView(settings: settings, commandSections: sections, onRecordingChange: onRecordingChange)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "WindowSnap の設定"
         window.styleMask = [.titled, .closable]

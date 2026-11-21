@@ -5,18 +5,20 @@ import SwiftUI
 /// 設定画面。
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
+    /// 設定画面に並べるコマンド。CommandRegistry の sections から作る
+    let commandSections: [[CommandSummary]]
     /// ショートカットの入力を待っている間は true。その間はグローバルホットキーを止める
     let onRecordingChange: (Bool) -> Void
 
-    @State private var recordingAction: SnapAction?
+    @State private var recordingID: CommandID?
     @State private var keyMonitor: Any?
 
     var body: some View {
         Form {
             Section {
-                ForEach(Array(SnapAction.groups.enumerated()), id: \.offset) { _, group in
-                    ForEach(group, id: \.self) { action in
-                        shortcutRow(action)
+                ForEach(Array(commandSections.enumerated()), id: \.offset) { _, section in
+                    ForEach(section) { command in
+                        shortcutRow(command)
                     }
                 }
             } header: {
@@ -53,31 +55,32 @@ struct SettingsView: View {
         .onDisappear { stopRecording() }
     }
 
-    private func shortcutRow(_ action: SnapAction) -> some View {
-        LabeledContent {
+    private func shortcutRow(_ command: CommandSummary) -> some View {
+        let id = command.id
+        return LabeledContent {
             HStack(spacing: 6) {
                 Button {
-                    recordingAction == action ? stopRecording() : startRecording(action)
+                    recordingID == id ? stopRecording() : startRecording(id)
                 } label: {
-                    Text(label(for: action))
+                    Text(label(for: id))
                         .monospacedDigit()
                         .frame(minWidth: 110)
                 }
                 Button {
-                    settings.setKeyCombo(nil, for: action)
+                    settings.setKeyCombo(nil, for: id)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
                 .help("ショートカットを外す")
-                .opacity(settings.keyBindings[action] == nil ? 0 : 1)
-                .disabled(settings.keyBindings[action] == nil)
+                .opacity(settings.keyBindings[id] == nil ? 0 : 1)
+                .disabled(settings.keyBindings[id] == nil)
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(action.title)
-                if settings.unavailableActions.contains(action) {
+                Text(command.title)
+                if settings.unavailableCommands.contains(id) {
                     Text("ほかのアプリが使用中のため登録できません")
                         .font(.caption)
                         .foregroundStyle(.orange)
@@ -86,22 +89,22 @@ struct SettingsView: View {
         }
     }
 
-    private func label(for action: SnapAction) -> String {
-        if recordingAction == action { return "キーを押してください" }
-        return settings.keyBindings[action]?.displayString ?? "なし"
+    private func label(for id: CommandID) -> String {
+        if recordingID == id { return "キーを押してください" }
+        return settings.keyBindings[id]?.displayString ?? "なし"
     }
 
     // MARK: - キーの入力
 
-    private func startRecording(_ action: SnapAction) {
+    private func startRecording(_ id: CommandID) {
         stopRecording()
-        recordingAction = action
+        recordingID = id
         onRecordingChange(true)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == UInt16(kVK_Escape) {
                 stopRecording()
             } else if let combo = KeyCombo(event: event) {
-                settings.setKeyCombo(combo, for: action)
+                settings.setKeyCombo(combo, for: id)
                 stopRecording()
             } else {
                 NSSound.beep()
@@ -116,9 +119,15 @@ struct SettingsView: View {
             NSEvent.removeMonitor(keyMonitor)
         }
         keyMonitor = nil
-        if recordingAction != nil {
-            recordingAction = nil
+        if recordingID != nil {
+            recordingID = nil
             onRecordingChange(false)
         }
     }
+}
+
+/// 設定画面に並べるコマンドの ID と表示名
+struct CommandSummary: Identifiable {
+    let id: CommandID
+    let title: String
 }

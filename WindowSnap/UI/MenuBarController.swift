@@ -1,27 +1,22 @@
 import AppKit
 
 /// メニューバーのアイコンとメニュー。
+///
+/// 項目は CommandRegistry に登録されたコマンドから作る。メニュー独自の項目は、権限の案内だけ。
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private let permissionItem = NSMenuItem()
     private let permissionSeparator = NSMenuItem.separator()
-    private let loginItem = NSMenuItem()
-    private var actionItems: [SnapAction: NSMenuItem] = [:]
+    private var commandItems: [CommandID: NSMenuItem] = [:]
 
-    private let onAction: (SnapAction) -> Void
+    private let commands: CommandRegistry
     private let onShowPermission: () -> Void
-    private let onShowSettings: () -> Void
 
-    init(
-        onAction: @escaping (SnapAction) -> Void,
-        onShowPermission: @escaping () -> Void,
-        onShowSettings: @escaping () -> Void
-    ) {
-        self.onAction = onAction
+    init(commands: CommandRegistry, onShowPermission: @escaping () -> Void) {
+        self.commands = commands
         self.onShowPermission = onShowPermission
-        self.onShowSettings = onShowSettings
         super.init()
 
         if let button = statusItem.button {
@@ -36,9 +31,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     /// メニューに表示するショートカットを更新する
-    func update(keyBindings: [SnapAction: KeyCombo]) {
-        for (action, item) in actionItems {
-            let combo = keyBindings[action]
+    func update(keyBindings: [CommandID: KeyCombo]) {
+        for (id, item) in commandItems {
+            let combo = keyBindings[id]
             item.keyEquivalent = combo?.menuKeyEquivalent ?? ""
             item.keyEquivalentModifierMask = combo?.menuModifierMask ?? []
         }
@@ -52,63 +47,40 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(permissionItem)
         menu.addItem(permissionSeparator)
 
-        for group in SnapAction.groups {
-            for action in group {
-                let item = NSMenuItem(title: action.title, action: #selector(performAction(_:)), keyEquivalent: "")
+        for (index, section) in commands.sections.enumerated() {
+            if index > 0 { menu.addItem(.separator()) }
+            for command in section {
+                let item = NSMenuItem(title: command.title, action: #selector(runCommand(_:)), keyEquivalent: "")
                 item.target = self
-                item.representedObject = action.rawValue
-                actionItems[action] = item
+                item.representedObject = command.id.rawValue
+                commandItems[command.id] = item
                 menu.addItem(item)
             }
-            menu.addItem(.separator())
         }
-
-        let settings = NSMenuItem(title: "設定…", action: #selector(showSettings), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
-
-        loginItem.title = "ログイン時に起動"
-        loginItem.target = self
-        loginItem.action = #selector(toggleLaunchAtLogin)
-        menu.addItem(loginItem)
-
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "WindowSnap を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
     // MARK: - NSMenuDelegate
 
-    /// 開くたびに、権限とログイン項目の状態を反映する
+    /// 開くたびに、権限の状態と、切り替えるコマンドのチェックを反映する
     func menuNeedsUpdate(_ menu: NSMenu) {
         let granted = AccessibilityPermission.isGranted
         permissionItem.isHidden = granted
         permissionSeparator.isHidden = granted
-        loginItem.state = LoginItem.isEnabled ? .on : .off
+
+        for (id, item) in commandItems {
+            guard let isChecked = commands.command(for: id)?.isChecked else { continue }
+            item.state = isChecked() ? .on : .off
+        }
     }
 
     // MARK: - Actions
 
-    @objc private func performAction(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let action = SnapAction(rawValue: raw) else { return }
-        onAction(action)
+    @objc private func runCommand(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String else { return }
+        commands.run(CommandID(raw))
     }
 
     @objc private func showPermission() {
         onShowPermission()
-    }
-
-    @objc private func showSettings() {
-        onShowSettings()
-    }
-
-    @objc private func toggleLaunchAtLogin() {
-        do {
-            try LoginItem.setEnabled(!LoginItem.isEnabled)
-        } catch {
-            NSApp.activate()
-            let alert = NSAlert(error: error)
-            alert.messageText = "ログイン時の起動を切り替えられませんでした"
-            alert.runModal()
-        }
     }
 }

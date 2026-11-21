@@ -1,13 +1,17 @@
 import AppKit
 
 /// 起動時に各部品を組み立てる。
+///
+/// 操作はすべて CommandRegistry に登録し、ホットキーとメニューバーはその登録内容から作る。
+/// 呼び出し口(ランチャーなど)を足すときも、`commands.run(_:)` を呼ぶだけにする。
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private lazy var settings = AppSettings()
+    private lazy var commands: CommandRegistry = makeCommands()
+    private lazy var settings = AppSettings(defaultKeyBindings: commands.defaultKeyBindings)
     private lazy var windowManager = WindowManager(settings: settings)
     private lazy var hotKeys = HotKeyCenter()
     private lazy var permissionWindow = PermissionWindowController()
-    private lazy var settingsWindow = SettingsWindowController(settings: settings) { [weak self] isRecording in
+    private lazy var settingsWindow = SettingsWindowController(settings: settings, commands: commands) { [weak self] isRecording in
         self?.setHotKeysPaused(isRecording)
     }
     private var menuBar: MenuBarController?
@@ -19,11 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.permissionWindow.show()
         }
 
-        menuBar = MenuBarController(
-            onAction: { [weak self] action in self?.windowManager.perform(action) },
-            onShowPermission: { [weak self] in self?.permissionWindow.show() },
-            onShowSettings: { [weak self] in self?.settingsWindow.show() }
-        )
+        menuBar = MenuBarController(commands: commands) { [weak self] in
+            self?.permissionWindow.show()
+        }
 
         settings.onKeyBindingsChange = { [weak self] in
             self?.applyKeyBindings()
@@ -39,6 +41,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKeys.unregisterAll()
     }
 
+    /// すべてのコマンドを登録する。新しいコマンドはここにまとまりとして足す。
+    private func makeCommands() -> CommandRegistry {
+        let registry = CommandRegistry()
+        let windowSections = WindowCommands.sections { [weak self] action in
+            self?.windowManager.perform(action)
+        }
+        for section in windowSections {
+            registry.addSection(section)
+        }
+        registry.addSection(AppCommands.section { [weak self] in
+            self?.settingsWindow.show()
+        })
+        return registry
+    }
+
     private func setHotKeysPaused(_ paused: Bool) {
         hotKeysPaused = paused
         applyKeyBindings()
@@ -51,14 +68,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar?.update(keyBindings: bindings)
         guard !hotKeysPaused else { return }
 
-        var unavailable = Set<SnapAction>()
-        for action in SnapAction.allCases {
-            guard let combo = bindings[action] else { continue }
+        var unavailable = Set<CommandID>()
+        for command in commands.commands {
+            guard let combo = bindings[command.id] else { continue }
+            let id = command.id
             let registered = hotKeys.register(combo) { [weak self] in
-                self?.windowManager.perform(action)
+                self?.commands.run(id)
             }
-            if !registered { unavailable.insert(action) }
+            if !registered { unavailable.insert(id) }
         }
-        settings.unavailableActions = unavailable
+        settings.unavailableCommands = unavailable
     }
 }

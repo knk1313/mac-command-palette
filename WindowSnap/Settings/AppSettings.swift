@@ -12,10 +12,12 @@ final class AppSettings: ObservableObject {
 
     static let gapRange = 0...100
 
-    /// 操作ごとのショートカット。入っていない操作はショートカットなし
-    @Published private(set) var keyBindings: [SnapAction: KeyCombo] {
+    /// コマンドごとのショートカット。入っていないコマンドはショートカットなし
+    @Published private(set) var keyBindings: [CommandID: KeyCombo] {
         didSet {
-            saveKeyBindings()
+            if let data = KeyBindingCoding.encode(keyBindings) {
+                defaults.set(data, forKey: Key.keyBindings)
+            }
             onKeyBindingsChange?()
         }
     }
@@ -35,54 +37,37 @@ final class AppSettings: ObservableObject {
     }
 
     /// 登録できなかったショートカット(保存しない)
-    @Published var unavailableActions: Set<SnapAction> = []
+    @Published var unavailableCommands: Set<CommandID> = []
 
     var onKeyBindingsChange: (() -> Void)?
 
     private let defaults: UserDefaults
+    private let defaultKeyBindings: [CommandID: KeyCombo]
 
-    init(defaults: UserDefaults = .standard) {
+    /// defaultKeyBindings は、コマンドの登録から作った既定のショートカット
+    init(defaultKeyBindings: [CommandID: KeyCombo], defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.defaultKeyBindings = defaultKeyBindings
         defaults.register(defaults: [Key.gap: 0, Key.cycleWidths: true])
 
         gap = defaults.integer(forKey: Key.gap)
         cycleWidths = defaults.bool(forKey: Key.cycleWidths)
-        keyBindings = Self.loadKeyBindings(from: defaults) ?? DefaultKeyBindings.all
+        keyBindings = defaults.data(forKey: Key.keyBindings).flatMap(KeyBindingCoding.decode) ?? defaultKeyBindings
     }
 
-    /// ショートカットを設定する。同じ組み合わせがほかの操作に割り当てられていれば、そちらを外す。
-    func setKeyCombo(_ combo: KeyCombo?, for action: SnapAction) {
+    /// ショートカットを設定する。同じ組み合わせがほかのコマンドに割り当てられていれば、そちらを外す。
+    func setKeyCombo(_ combo: KeyCombo?, for id: CommandID) {
         var bindings = keyBindings
         if let combo {
-            for (other, existing) in bindings where other != action && existing == combo {
+            for (other, existing) in bindings where other != id && existing == combo {
                 bindings[other] = nil
             }
         }
-        bindings[action] = combo
+        bindings[id] = combo
         keyBindings = bindings
     }
 
     func resetKeyBindings() {
-        keyBindings = DefaultKeyBindings.all
-    }
-
-    // MARK: - 保存と読み込み
-
-    private func saveKeyBindings() {
-        let stored = Dictionary(uniqueKeysWithValues: keyBindings.map { ($0.key.rawValue, $0.value) })
-        if let data = try? JSONEncoder().encode(stored) {
-            defaults.set(data, forKey: Key.keyBindings)
-        }
-    }
-
-    private static func loadKeyBindings(from defaults: UserDefaults) -> [SnapAction: KeyCombo]? {
-        guard let data = defaults.data(forKey: Key.keyBindings),
-              let stored = try? JSONDecoder().decode([String: KeyCombo].self, from: data)
-        else { return nil }
-        var bindings: [SnapAction: KeyCombo] = [:]
-        for (raw, combo) in stored {
-            if let action = SnapAction(rawValue: raw) { bindings[action] = combo }
-        }
-        return bindings
+        keyBindings = defaultKeyBindings
     }
 }
