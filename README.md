@@ -25,7 +25,6 @@
 | `⌃⌥C` | 中央に配置（大きさは変えない） |
 | `⌃⌥⇧←` | 左のディスプレイへ移す |
 | `⌃⌥⇧→` | 右のディスプレイへ移す |
-| `⌃⌥D` | デスクトップを表示（もう一度押すと戻す） |
 
 ### 動作の詳細
 
@@ -35,7 +34,6 @@
 - ウィンドウの中心がある画面を「今の画面」とする
 - フルスクリーンのウィンドウ、最小化したウィンドウ、大きさを変えられないウィンドウには何もしない
 - 最小サイズのあるウィンドウが画面からはみ出したときは、画面の内側に収まるように位置を直す
-- デスクトップを表示は、`⌘H`と同じく、見えているアプリをすべて隠す。もう一度押すと、このコマンドで隠したアプリだけを戻し、隠す前に前面にあったアプリを前面に戻す。`⌘Tab`などで全部のアプリを自分で戻したあとに押すと、また隠す。隠したアプリの記録は保存するので、Mac Command Paletteを起動し直しても戻せる。この操作にはアクセシビリティの許可は要らない
 
 ## ビルド
 
@@ -94,7 +92,7 @@ Apple Developerの証明書がある場合は、Xcodeの「Signing & Capabilitie
 
 各操作（左半分、最大化、設定を開くなど）は、ID・表示名・既定のショートカット・実行の処理を持つ「コマンド」として、`CommandRegistry`に1か所で登録する。ホットキー、メニューバー、設定画面のショートカットの一覧は、どれもこの登録内容から作る。
 
-- コマンドの定義：ウィンドウの操作は`App/Commands/WindowCommands.swift`、デスクトップの操作は`App/Commands/DesktopCommands.swift`、アプリの操作は`App/Commands/AppCommands.swift`に書く
+- コマンドの定義：ウィンドウの操作は`App/Commands/WindowCommands.swift`、アプリの操作は`App/Commands/AppCommands.swift`に書く
 - 登録：`AppDelegate.makeCommands()`で、定義をまとまりごとに登録する。まとまりの間には、メニューで区切り線が入る
 - 呼び出し：どの呼び出し口からも`CommandRegistry.run(_:)`で実行する。ランチャーのような呼び出し口を足すときは、`CommandRegistry.commands`で一覧を取り、選ばれたコマンドの`run`を呼ぶ
 - ショートカットの設定は、コマンドのID（`window.leftHalf`など）をキーにして保存する。IDは保存のキーになるため、一度決めたら変えない
@@ -107,8 +105,7 @@ mac-command-palette/
 ├── App/                         # アプリ本体（AppKit、Accessibility API、Carbonに触る部分）
 │   ├── main.swift               # 起動
 │   ├── AppDelegate.swift        # コマンドの登録と、ホットキー・メニューの組み立て
-│   ├── Commands/                # コマンドの定義（ウィンドウ、デスクトップ、アプリの操作）
-│   ├── Desktop/                 # デスクトップを表示（アプリを隠す・戻す）
+│   ├── Commands/                # コマンドの定義（ウィンドウの操作、アプリの操作）
 │   ├── Accessibility/           # 権限の確認と、ウィンドウの位置と大きさの読み書き
 │   ├── HotKeys/                 # グローバルホットキーと、キーの組み合わせの表示
 │   ├── Windowing/               # ウィンドウの操作の実行と、ウィンドウごとの記録
@@ -120,7 +117,6 @@ mac-command-palette/
 │   ├── CoordinateConverter.swift  # Cocoa座標とAX座標の変換
 │   ├── ScreenResolver.swift     # 今の画面と隣の画面を決める
 │   ├── LayoutCalculator.swift   # 画面の領域から目標の位置と大きさを計算する
-│   ├── SnapHistory.swift        # 元に戻す先と、幅の切り替えの段階を決める
-│   └── DesktopToggle.swift      # デスクトップを表示で、隠すか戻すかを決める。隠したアプリの記録の保存形式
+│   └── SnapHistory.swift        # 元に戻す先と、幅の切り替えの段階を決める
 └── Tests/                       # XCTest（マルチディスプレイの配置を含む）
 ```

@@ -9,7 +9,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var commands: CommandRegistry = makeCommands()
     private lazy var settings = AppSettings(defaultKeyBindings: commands.defaultKeyBindings)
     private lazy var windowManager = WindowManager(settings: settings)
-    private lazy var desktop = DesktopToggler()
     private lazy var hotKeys = HotKeyCenter()
     private lazy var permissionWindow = PermissionWindowController()
     private lazy var settingsWindow = SettingsWindowController(settings: settings, commands: commands) { [weak self] isRecording in
@@ -51,9 +50,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for section in windowSections {
             registry.addSection(section)
         }
-        registry.addSection(DesktopCommands.section { [weak self] in
-            self?.desktop.toggle()
-        })
         registry.addSection(AppCommands.section { [weak self] in
             self?.settingsWindow.show()
         })
