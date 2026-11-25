@@ -2,8 +2,8 @@ import CoreGraphics
 
 /// 1 枚のウィンドウについて、このアプリが最後に動かしたときの記録。
 struct WindowRecord: Equatable {
-    /// このアプリで動かし始める前の frame。「元に戻す」でここへ戻す
-    var original: CGRect
+    /// 「元に戻す」の戻り先。古い順に並べ、最後が 1 つ前の frame
+    var undoStack: [CGRect]
     /// 最後に動かしたあとの、実際の frame
     var applied: CGRect
     var action: SnapAction
@@ -14,6 +14,8 @@ struct WindowRecord: Equatable {
 enum SnapHistory {
     /// アプリが大きさを文字の幅などに合わせて丸めることがあるため、少しの差は同じとみなす
     static let tolerance: CGFloat = 2
+    /// 戻り先を覚えておく数。超えたら古いものから捨てる
+    static let undoLimit = 20
 
     /// ウィンドウが、このアプリが最後に置いた状態のままか
     static func isStillApplied(_ record: WindowRecord?, current: CGRect) -> Bool {
@@ -25,16 +27,26 @@ enum SnapHistory {
             && abs(a.height - current.height) <= tolerance
     }
 
-    /// 「元に戻す」の戻り先として保存する frame。
+    /// 動かしたあとに保存する、「元に戻す」の戻り先の列。
     ///
-    /// このアプリで置いた状態から続けて動かすときは、最初の記録を残す。
-    /// そうすると、左半分 → 最大化 → 元に戻す、で最初の位置に戻る。
-    /// 自分で動かしたあとなら、今の frame を新しい戻り先にする。
-    static func originalFrame(record: WindowRecord?, current: CGRect) -> CGRect {
-        if let record, isStillApplied(record, current: current) {
-            return record.original
-        }
-        return current
+    /// このアプリで置いた状態から続けて動かすときは、今の frame を列に積む。
+    /// そうすると、左半分 → 最大化 → 元に戻す、で左半分に戻り、もう一度元に戻すと最初の位置に戻る。
+    /// 同じ操作を続けて押したとき(幅の切り替えなど)は積まない。押す前の frame に 1 回で戻る。
+    /// 自分で動かしたあとなら、今の frame だけを新しい戻り先にする。
+    static func undoStack(record: WindowRecord?, current: CGRect, action: SnapAction) -> [CGRect] {
+        guard let record, isStillApplied(record, current: current) else { return [current] }
+        if record.action == action { return record.undoStack }
+        return Array((record.undoStack + [current]).suffix(undoLimit))
+    }
+
+    /// 「元に戻す」を押したときの戻り先と、そのあとに残す戻り先の列。戻り先がなければ nil。
+    ///
+    /// このアプリで置いた状態のままなら、1 つ前の frame に戻る。
+    /// 自分で動かしたあとなら、このアプリで動かし始める前の frame に戻り、列を空にする。
+    static func restoreStep(record: WindowRecord?, current: CGRect) -> (target: CGRect, remaining: [CGRect])? {
+        guard let record, let last = record.undoStack.last, let first = record.undoStack.first else { return nil }
+        guard isStillApplied(record, current: current) else { return (first, []) }
+        return (last, Array(record.undoStack.dropLast()))
     }
 
     /// 「元に戻す」で置く frame。

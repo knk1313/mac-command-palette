@@ -5,24 +5,72 @@ final class SnapHistoryTests: XCTestCase {
     private let original = CGRect(x: 200, y: 150, width: 800, height: 600)
     private let leftHalf = CGRect(x: 0, y: 25, width: 720, height: 805)
 
-    private func record(action: SnapAction = .leftHalf, step: Int = 0, applied: CGRect? = nil) -> WindowRecord {
-        WindowRecord(original: original, applied: applied ?? leftHalf, action: action, cycleStep: step)
+    private let maximized = CGRect(x: 0, y: 25, width: 1440, height: 805)
+
+    private func record(
+        action: SnapAction = .leftHalf,
+        step: Int = 0,
+        applied: CGRect? = nil,
+        undoStack: [CGRect]? = nil
+    ) -> WindowRecord {
+        WindowRecord(undoStack: undoStack ?? [original], applied: applied ?? leftHalf, action: action, cycleStep: step)
     }
 
     // MARK: - 元に戻す
 
     func testFirstMoveSavesCurrentFrame() {
-        XCTAssertEqual(SnapHistory.originalFrame(record: nil, current: original), original)
+        XCTAssertEqual(SnapHistory.undoStack(record: nil, current: original, action: .leftHalf), [original])
     }
 
-    func testConsecutiveMovesKeepFirstOriginal() {
-        // 左半分 → 最大化、と続けても、戻り先は左半分にする前の frame
-        XCTAssertEqual(SnapHistory.originalFrame(record: record(), current: leftHalf), original)
+    func testConsecutiveMovesStackPreviousFrames() {
+        // 左半分 → 最大化、と続けると、戻り先に左半分を積む
+        XCTAssertEqual(SnapHistory.undoStack(record: record(), current: leftHalf, action: .maximize), [original, leftHalf])
+    }
+
+    func testRepeatingSameActionDoesNotStack() {
+        // 左半分を続けて押して幅を切り替えても、戻り先は押す前の frame のまま
+        XCTAssertEqual(SnapHistory.undoStack(record: record(), current: leftHalf, action: .leftHalf), [original])
     }
 
     func testManuallyMovedWindowSavesNewOriginal() {
         let moved = CGRect(x: 300, y: 300, width: 500, height: 500)
-        XCTAssertEqual(SnapHistory.originalFrame(record: record(), current: moved), moved)
+        XCTAssertEqual(SnapHistory.undoStack(record: record(), current: moved, action: .maximize), [moved])
+    }
+
+    func testUndoStackIsLimited() {
+        let frames = (0..<SnapHistory.undoLimit).map { CGRect(x: CGFloat($0), y: 0, width: 100, height: 100) }
+        let stack = SnapHistory.undoStack(record: record(undoStack: frames), current: leftHalf, action: .maximize)
+        XCTAssertEqual(stack.count, SnapHistory.undoLimit)
+        XCTAssertEqual(stack.first, frames[1])
+        XCTAssertEqual(stack.last, leftHalf)
+    }
+
+    func testRestoreGoesBackOneStep() {
+        // 左半分 → 最大化 → 元に戻す、で左半分に戻り、最初の位置が残る
+        let afterMaximize = record(action: .maximize, applied: maximized, undoStack: [original, leftHalf])
+        let step = SnapHistory.restoreStep(record: afterMaximize, current: maximized)
+        XCTAssertEqual(step?.target, leftHalf)
+        XCTAssertEqual(step?.remaining, [original])
+    }
+
+    func testRestoreTwiceGoesBackToOriginal() {
+        let afterFirstRestore = record(action: .restore, applied: leftHalf, undoStack: [original])
+        let step = SnapHistory.restoreStep(record: afterFirstRestore, current: leftHalf)
+        XCTAssertEqual(step?.target, original)
+        XCTAssertEqual(step?.remaining, [])
+    }
+
+    func testRestoreAfterManualMoveGoesBackToFirstFrame() {
+        let afterMaximize = record(action: .maximize, applied: maximized, undoStack: [original, leftHalf])
+        let moved = CGRect(x: 300, y: 300, width: 500, height: 500)
+        let step = SnapHistory.restoreStep(record: afterMaximize, current: moved)
+        XCTAssertEqual(step?.target, original)
+        XCTAssertEqual(step?.remaining, [])
+    }
+
+    func testRestoreWithoutRecordDoesNothing() {
+        XCTAssertNil(SnapHistory.restoreStep(record: nil, current: original))
+        XCTAssertNil(SnapHistory.restoreStep(record: record(undoStack: []), current: leftHalf))
     }
 
     func testSmallDifferenceIsTreatedAsUnchanged() {

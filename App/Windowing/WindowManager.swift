@@ -34,7 +34,7 @@ final class WindowManager {
         let record = history.record(for: key)
 
         if action == .restore {
-            restore(window, key: key, record: record, displays: displays)
+            restore(window, key: key, record: record, current: current, displays: displays)
             return
         }
 
@@ -43,7 +43,7 @@ final class WindowManager {
 
         history.save(
             WindowRecord(
-                original: SnapHistory.originalFrame(record: record, current: current),
+                undoStack: SnapHistory.undoStack(record: record, current: current, action: action),
                 applied: actual,
                 action: action,
                 cycleStep: plan.cycleStep
@@ -100,12 +100,18 @@ final class WindowManager {
         }
     }
 
-    private func restore(_ window: AXWindow, key: WindowKey, record: WindowRecord?, displays: [DisplayArea]) {
-        guard let original = record?.original else { return }
+    /// 1 つ前の状態に戻す。さらに前の戻り先が残っていれば、続けて押すとそこへ戻る
+    private func restore(_ window: AXWindow, key: WindowKey, record: WindowRecord?, current: CGRect, displays: [DisplayArea]) {
+        guard let step = SnapHistory.restoreStep(record: record, current: current) else { return }
         // 元の位置にそのまま戻す。画面の内側に収める補正はかけない(Dock の裏にかかっていた位置なども再現する)
-        let target = SnapHistory.restoredFrame(original, displays: displays)
-        window.setFrame(target, keepingInside: nil)
-        history.remove(key)
+        let target = SnapHistory.restoredFrame(step.target, displays: displays)
+        let actual = window.setFrame(target, keepingInside: nil)
+
+        guard let actual, !step.remaining.isEmpty else {
+            history.remove(key)
+            return
+        }
+        history.save(WindowRecord(undoStack: step.remaining, applied: actual, action: .restore, cycleStep: 0), for: key)
     }
 
     /// 接続されているディスプレイを AX 座標で返す。
