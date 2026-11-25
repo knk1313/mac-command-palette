@@ -39,6 +39,7 @@
 | `⌃⌥S` | Slack |
 | `⌃⌥1` | Claude |
 | `⌃⌥2` | ChatGPT |
+| `⌃⌥3` | Muse |
 | `⌃⌥Z` | Zoom |
 | `⌃⌥T` | Microsoft Teams |
 | `⌃⌥V` | Visual Studio Code |

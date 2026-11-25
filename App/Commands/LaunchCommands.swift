@@ -23,6 +23,7 @@ enum LaunchCommands {
         App(id: "launch.claude", title: "Claude", bundleIDs: ["com.anthropic.claudefordesktop"], keyCode: kVK_ANSI_1),
         // ChatGPT は配布元によってバンドル ID が違う
         App(id: "launch.chatgpt", title: "ChatGPT", bundleIDs: ["com.openai.chat", "com.openai.codex"], keyCode: kVK_ANSI_2),
+        App(id: "launch.muse", title: "Muse", bundleIDs: ["com.meta.endo"], keyCode: kVK_ANSI_3),
         App(id: "launch.zoom", title: "Zoom", bundleIDs: ["us.zoom.xos"], keyCode: kVK_ANSI_Z),
         App(id: "launch.teams", title: "Microsoft Teams", bundleIDs: ["com.microsoft.teams2", "com.microsoft.teams"], keyCode: kVK_ANSI_T),
         App(id: "launch.vscode", title: "Visual Studio Code", bundleIDs: ["com.microsoft.VSCode"], keyCode: kVK_ANSI_V),
