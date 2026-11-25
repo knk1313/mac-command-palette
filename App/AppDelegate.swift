@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for section in windowSections {
             registry.addSection(section)
         }
+        registry.addSection(LaunchCommands.section())
         registry.addSection(AppCommands.section { [weak self] in
             self?.settingsWindow.show()
         })

@@ -45,8 +45,9 @@ enum WindowCommands {
         }
     }
 
-    /// 既定は ⌃⌥ + キー。macOS 標準のショートカットとぶつかりにくい
-    static func defaultShortcut(for action: SnapAction) -> KeyCombo {
+    /// 既定は ⌃⌥ + キー。macOS 標準のショートカットとぶつかりにくい。
+    /// 中央に配置は、⌃⌥C を cmux の呼び出しに譲ったので既定のショートカットを持たない
+    static func defaultShortcut(for action: SnapAction) -> KeyCombo? {
         let controlOption = controlKey | optionKey
         let controlOptionShift = controlKey | optionKey | shiftKey
         return switch action {
@@ -58,7 +59,7 @@ enum WindowCommands {
         case .topRight: KeyCombo(keyCode: kVK_ANSI_I, carbonModifiers: controlOption)
         case .bottomLeft: KeyCombo(keyCode: kVK_ANSI_J, carbonModifiers: controlOption)
         case .bottomRight: KeyCombo(keyCode: kVK_ANSI_K, carbonModifiers: controlOption)
-        case .center: KeyCombo(keyCode: kVK_ANSI_C, carbonModifiers: controlOption)
+        case .center: nil
         case .previousDisplay: KeyCombo(keyCode: kVK_LeftArrow, carbonModifiers: controlOptionShift)
         case .nextDisplay: KeyCombo(keyCode: kVK_RightArrow, carbonModifiers: controlOptionShift)
         }
