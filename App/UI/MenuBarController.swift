@@ -10,6 +10,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let permissionItem = NSMenuItem()
     private let permissionSeparator = NSMenuItem.separator()
     private var commandItems: [CommandID: NSMenuItem] = [:]
+    private var keyBindings: [CommandID: KeyCombo] = [:]
 
     private let commands: CommandRegistry
     private let onShowPermission: () -> Void
@@ -32,11 +33,25 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     /// メニューに表示するショートカットを更新する
     func update(keyBindings: [CommandID: KeyCombo]) {
+        self.keyBindings = keyBindings
         for (id, item) in commandItems {
             let combo = commands.command(for: id)?.menuDisplayShortcut(keyBindings: keyBindings)
             item.keyEquivalent = combo?.menuKeyEquivalent ?? ""
             item.keyEquivalentModifierMask = combo?.menuModifierMask ?? []
         }
+    }
+
+    /// コマンドの登録が変わったときに、コマンドの項目を作り直す
+    func rebuild() {
+        for item in commandItems.values {
+            menu.removeItem(item)
+        }
+        while let last = menu.items.last, last !== permissionSeparator, last.isSeparatorItem {
+            menu.removeItem(last)
+        }
+        commandItems = [:]
+        addCommandItems()
+        update(keyBindings: keyBindings)
     }
 
     private func buildMenu() {
@@ -46,8 +61,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         permissionItem.action = #selector(showPermission)
         menu.addItem(permissionItem)
         menu.addItem(permissionSeparator)
+        addCommandItems()
+    }
 
-        for (index, section) in commands.sections.enumerated() {
+    /// 登録のまとまりごとに項目を足し、まとまりの間に区切り線を入れる。空のまとまりは飛ばす
+    private func addCommandItems() {
+        for (index, section) in commands.sections.filter({ !$0.isEmpty }).enumerated() {
             if index > 0 { menu.addItem(.separator()) }
             for command in section {
                 let item = NSMenuItem(title: command.title, action: #selector(runCommand(_:)), keyEquivalent: "")

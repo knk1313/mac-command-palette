@@ -6,15 +6,18 @@ import AppKit
 /// 呼び出し口(ランチャーなど)を足すときも、`commands.run(_:)` を呼ぶだけにする。
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private lazy var launchItems = LaunchItemStore(defaultItems: LaunchCommands.defaultItems)
     private lazy var commands: CommandRegistry = makeCommands()
     private lazy var settings = AppSettings(defaultKeyBindings: commands.defaultKeyBindings)
     private lazy var windowManager = WindowManager(settings: settings)
     private lazy var hotKeys = HotKeyCenter()
     private lazy var permissionWindow = PermissionWindowController()
-    private lazy var settingsWindow = SettingsWindowController(settings: settings, commands: commands) { [weak self] isRecording in
+    private lazy var settingsWindow = SettingsWindowController(settings: settings, launchItems: launchItems, commands: commands) { [weak self] isRecording in
         self?.setHotKeysPaused(isRecording)
     }
     private var menuBar: MenuBarController?
+    /// アプリの呼び出しのまとまりが、登録の何番目にあるか。一覧を変えたら、ここを差し替える
+    private var launchSectionIndex = 0
     /// 設定画面でショートカットを入力している間は、グローバルホットキーを止める
     private var hotKeysPaused = false
 
@@ -29,6 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         settings.onKeyBindingsChange = { [weak self] in
             self?.applyKeyBindings()
+        }
+        launchItems.onChange = { [weak self] in
+            self?.reloadLaunchCommands()
         }
         applyKeyBindings()
 
@@ -50,11 +56,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for section in windowSections {
             registry.addSection(section)
         }
-        registry.addSection(LaunchCommands.section())
+        launchSectionIndex = registry.sections.count
+        // 利用者が一覧を空にしても、あとで足せるように場所を取っておく
+        registry.addSection(LaunchCommands.section(items: launchItems.items), allowsEmpty: true)
         registry.addSection(AppCommands.section { [weak self] in
             self?.settingsWindow.show()
         })
         return registry
+    }
+
+    /// アプリの一覧を変えたら、コマンドを差し替えて、メニューとホットキーを作り直す
+    private func reloadLaunchCommands() {
+        commands.replaceSection(at: launchSectionIndex, with: LaunchCommands.section(items: launchItems.items))
+        menuBar?.rebuild()
+        applyKeyBindings()
     }
 
     private func setHotKeysPaused(_ paused: Bool) {
