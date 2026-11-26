@@ -50,8 +50,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480)
-        .fixedSize(horizontal: false, vertical: true)
+        // コマンドが増えると画面に収まらないため、高さを固定して Form の中をスクロールさせる
+        .frame(width: 480, height: 600)
         .onDisappear { stopRecording() }
     }
 
