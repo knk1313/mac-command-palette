@@ -1,9 +1,21 @@
 name: CI
 
+# macOS のランナーは Linux の 10 倍の分数を使うので、ビルドとテストに影響しない変更では動かさない。
+# 対象はルートの *.md（"*" は "/" をまたがない）と、GitHub のテンプレートと設定。2 つの一覧は同じに保つ
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "*.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/dependabot.yml"
   pull_request:
+    paths-ignore:
+      - "*.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/dependabot.yml"
 
 # ワークフローの権限は、コードを読むことだけにする（リポジトリの既定が変わっても広がらないように）
 permissions:
