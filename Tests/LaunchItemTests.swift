@@ -66,14 +66,14 @@ final class LaunchItemTests: XCTestCase {
     }
 
     func testMergingKeepsRemovedDefaultRemoved() {
-        // 利用者が Teams を外した。見たことのある既定なので足し直さない
+        // 利用者が Teams を外した。一覧に入れたことのある既定なので足し直さない
         let result = LaunchItemList.merging(saved: [chrome], defaults: [chrome, teams], knownDefaultIDs: [chrome.id, teams.id])
         XCTAssertEqual(result.items, [chrome])
         XCTAssertEqual(result.added, [])
     }
 
     func testMergingDoesNotDuplicateSavedDefault() {
-        // 見たことの記録がなくても、すでに一覧にあるアプリは重ねない
+        // 一覧に入れたことの記録がなくても、すでに一覧にあるアプリは重ねない
         let result = LaunchItemList.merging(saved: [teams, chrome], defaults: [chrome, teams], knownDefaultIDs: [])
         XCTAssertEqual(result.items, [teams, chrome], "利用者の並び順を保つ")
         XCTAssertEqual(result.added, [])

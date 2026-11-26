@@ -59,7 +59,7 @@ enum LaunchItemList {
         return items.filter { seen.insert($0.id).inserted }
     }
 
-    /// 保存した一覧に、まだ見たことのない既定のアプリを最後に足す。
+    /// 保存した一覧に、まだ一度も入れたことのない既定のアプリを最後に足す。
     ///
     /// knownDefaultIDs は、これまでに一覧へ入れたことのある既定のアプリの ID。
     /// 利用者が外した既定のアプリはここに残るので、外したまま戻さない。

@@ -35,7 +35,7 @@ final class LaunchItemStore: ObservableObject {
         var known = defaultIDs
 
         if let saved = defaults.data(forKey: Key.items).flatMap(LaunchItemList.decode) {
-            // 見たことのある ID を記録する前に保存した一覧は、そのときの既定をすべて見たものとして扱う
+            // 一覧に入れたことのある ID を記録する前に保存した一覧は、そのときの既定をすべて入れたことがあるものとして扱う
             if let stored = defaults.stringArray(forKey: Key.knownDefaultIDs) {
                 known = Set(stored.map { CommandID(rawValue: $0) })
             }
