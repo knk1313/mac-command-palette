@@ -56,6 +56,53 @@ final class CommandRegistryTests: XCTestCase {
         XCTAssertFalse(registry.addSection([]))
     }
 
+    func testEmptySectionCanBeReserved() {
+        let registry = CommandRegistry()
+        XCTAssertTrue(registry.addSection([], allowsEmpty: true))
+        XCTAssertEqual(registry.sections.count, 1)
+        XCTAssertTrue(registry.commands.isEmpty)
+    }
+
+    func testReplaceSectionSwapsCommands() {
+        let registry = CommandRegistry()
+        var ran: [String] = []
+        registry.addSection([command("window.one")])
+        registry.addSection([command("launch.a") { ran.append("a") }])
+        registry.addSection([command("app.quit")])
+
+        XCTAssertTrue(registry.replaceSection(at: 1, with: [command("launch.b") { ran.append("b") }]))
+        XCTAssertEqual(registry.commands.map(\.id), ["window.one", "launch.b", "app.quit"])
+        XCTAssertFalse(registry.run("launch.a"), "差し替えて外したコマンドは実行しない")
+        XCTAssertTrue(registry.run("launch.b"))
+        XCTAssertEqual(ran, ["b"])
+    }
+
+    func testReplaceSectionKeepsSameID() {
+        // 一覧の名前だけを変えるときのように、同じ ID のまま差し替えられる
+        let registry = CommandRegistry()
+        registry.addSection([command("launch.a")])
+        XCTAssertTrue(registry.replaceSection(at: 0, with: [command("launch.a"), command("launch.b")]))
+        XCTAssertEqual(registry.commands.map(\.id), ["launch.a", "launch.b"])
+    }
+
+    func testReplaceSectionCanEmpty() {
+        let registry = CommandRegistry()
+        registry.addSection([command("launch.a")])
+        XCTAssertTrue(registry.replaceSection(at: 0, with: []))
+        XCTAssertNil(registry.command(for: "launch.a"))
+        XCTAssertEqual(registry.sections.count, 1)
+    }
+
+    func testReplaceSectionRejectsIDOfOtherSection() {
+        let registry = CommandRegistry()
+        registry.addSection([command("window.one")])
+        registry.addSection([command("launch.a")])
+        XCTAssertFalse(registry.replaceSection(at: 1, with: [command("window.one")]))
+        XCTAssertFalse(registry.replaceSection(at: 1, with: [command("launch.b"), command("launch.b")]))
+        XCTAssertFalse(registry.replaceSection(at: 5, with: []))
+        XCTAssertEqual(registry.commands.map(\.id), ["window.one", "launch.a"], "失敗したら元のまま")
+    }
+
     func testMenuShortcutIsNotAGlobalDefault() {
         let registry = CommandRegistry()
         let quit = AppCommand(id: "app.quit", title: "終了", menuShortcut: combo, perform: {})

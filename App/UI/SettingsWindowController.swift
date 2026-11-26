@@ -8,12 +8,14 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController {
     private let settings: AppSettings
+    private let launchItems: LaunchItemStore
     private let commands: CommandRegistry
     private let onRecordingChange: (Bool) -> Void
     private var window: NSWindow?
 
-    init(settings: AppSettings, commands: CommandRegistry, onRecordingChange: @escaping (Bool) -> Void) {
+    init(settings: AppSettings, launchItems: LaunchItemStore, commands: CommandRegistry, onRecordingChange: @escaping (Bool) -> Void) {
         self.settings = settings
+        self.launchItems = launchItems
         self.commands = commands
         self.onRecordingChange = onRecordingChange
     }
@@ -29,13 +31,28 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let sections = commands.sections.map { section in
-            section.map { CommandSummary(id: $0.id, title: $0.title) }
-        }
-        let view = SettingsView(settings: settings, commandSections: sections, onRecordingChange: onRecordingChange)
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        // アプリの呼び出しは、一覧を変えられる別の欄に並べる。ここにはそれ以外の、変わらないコマンドを並べる
+        let sections = commands.sections
+            .map { section in
+                section
+                    .filter { !LaunchItemList.isLaunchCommand($0.id) }
+                    .map { CommandSummary(id: $0.id, title: $0.title) }
+            }
+            .filter { !$0.isEmpty }
+        let view = SettingsView(
+            settings: settings,
+            launchItems: launchItems,
+            commandSections: sections,
+            onRecordingChange: onRecordingChange
+        )
+        let hosting = NSHostingController(rootView: view)
+        // ビューの中身に合わせてウィンドウが伸びないよう、最小の大きさだけをビューから受け取る
+        hosting.sizingOptions = [.minSize]
+        let window = NSWindow(contentViewController: hosting)
         window.title = "Mac Command Palette の設定"
-        window.styleMask = [.titled, .closable]
+        window.styleMask = [.titled, .closable, .resizable]
+        // 開いたときは横に広く縦に短い大きさにする。端をドラッグして変えられる
+        window.setContentSize(NSSize(width: 600, height: 420))
         window.isReleasedWhenClosed = false
         return window
     }

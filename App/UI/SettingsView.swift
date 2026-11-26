@@ -5,13 +5,15 @@ import SwiftUI
 /// 設定画面。
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
-    /// 設定画面に並べるコマンド。CommandRegistry の sections から作る
+    @ObservedObject var launchItems: LaunchItemStore
+    /// 設定画面に並べるコマンド。CommandRegistry の sections から、アプリの呼び出しを除いて作る
     let commandSections: [[CommandSummary]]
     /// ショートカットの入力を待っている間は true。その間はグローバルホットキーを止める
     let onRecordingChange: (Bool) -> Void
 
     @State private var recordingID: CommandID?
     @State private var keyMonitor: Any?
+    @State private var isConfirmingReset = false
 
     var body: some View {
         Form {
@@ -28,7 +30,34 @@ struct SettingsView: View {
                     Text("ボタンを押してから、新しいキーの組み合わせを押します。⌃・⌥・⌘ のどれかを含めてください。esc で取り消します。")
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("既定に戻す") { settings.resetKeyBindings() }
+                    Button("既定に戻す") { isConfirmingReset = true }
+                }
+            }
+            .confirmationDialog(
+                "ショートカットとアプリの一覧を既定に戻しますか？",
+                isPresented: $isConfirmingReset
+            ) {
+                Button("既定に戻す", role: .destructive) { resetToDefaults() }
+            } message: {
+                Text("アプリの一覧は最初から入っているアプリだけになり、自分で足したアプリは外れます。")
+            }
+
+            Section {
+                ForEach(launchItems.items) { item in
+                    shortcutRow(CommandSummary(id: item.id, title: item.title), removable: true)
+                }
+                if launchItems.items.isEmpty {
+                    Text("アプリがありません")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("アプリの呼び出し")
+            } footer: {
+                HStack {
+                    Text("ショートカットを押すと、アプリを前面に出します。起動していなければ起動します。")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("アプリを追加…") { addApplication() }
                 }
             }
 
@@ -50,12 +79,14 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        // コマンドが増えると画面に収まらないため、高さを固定して Form の中をスクロールさせる
-        .frame(width: 480, height: 600)
+        // コマンドが増えると画面に収まらないため、高さを抑えて Form の中をスクロールさせる。
+        // 横に広く縦に短い大きさで開き、ウィンドウの端をドラッグして大きさを変えられる
+        .frame(minWidth: 480, idealWidth: 600, maxWidth: .infinity,
+               minHeight: 320, idealHeight: 420, maxHeight: .infinity)
         .onDisappear { stopRecording() }
     }
 
-    private func shortcutRow(_ command: CommandSummary) -> some View {
+    private func shortcutRow(_ command: CommandSummary, removable: Bool = false) -> some View {
         let id = command.id
         return LabeledContent {
             HStack(spacing: 6) {
@@ -76,6 +107,17 @@ struct SettingsView: View {
                 .help("ショートカットを外す")
                 .opacity(settings.keyBindings[id] == nil ? 0 : 1)
                 .disabled(settings.keyBindings[id] == nil)
+                if removable {
+                    Button {
+                        removeApplication(id)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("一覧から外す")
+                    .accessibilityLabel("\(command.title)を一覧から外す")
+                }
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
@@ -92,6 +134,47 @@ struct SettingsView: View {
     private func label(for id: CommandID) -> String {
         if recordingID == id { return "キーを押してください" }
         return settings.keyBindings[id]?.displayString ?? "なし"
+    }
+
+    // MARK: - アプリの一覧
+
+    /// .app を選んで一覧に足し、続けてショートカットの入力を待つ
+    private func addApplication() {
+        stopRecording()
+        let panel = NSOpenPanel()
+        panel.title = "ショートカットで呼び出すアプリを選ぶ"
+        panel.prompt = "追加"
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        let name = FileManager.default.displayName(atPath: url.path)
+        let title = name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+        let picked = LaunchItemList.makeItem(
+            title: title,
+            bundleID: Bundle(url: url)?.bundleIdentifier,
+            path: url.path
+        )
+        let item = launchItems.add(picked)
+        // すでに一覧にあったアプリなら、そちらのショートカットを入力し直す
+        startRecording(item.id)
+    }
+
+    /// 一覧を先に戻してから、ショートカットを戻す。
+    /// 戻したアプリのコマンドが登録されてからショートカットを割り当てるので、外していたアプリのキーも効く
+    private func resetToDefaults() {
+        stopRecording()
+        launchItems.resetToDefaults()
+        settings.resetKeyBindings()
+    }
+
+    private func removeApplication(_ id: CommandID) {
+        if recordingID == id { stopRecording() }
+        // 外したアプリのショートカットが残って、ほかのアプリに割り当てられなくならないよう消しておく
+        settings.setKeyCombo(nil, for: id)
+        launchItems.remove(id)
     }
 
     // MARK: - キーの入力

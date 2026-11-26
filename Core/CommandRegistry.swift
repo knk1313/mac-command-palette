@@ -75,19 +75,42 @@ final class CommandRegistry {
     /// コマンドのまとまりを登録する。
     ///
     /// ID が登録済みのコマンド、またはまとまりの中で重複するコマンドがあれば、まとまりごと登録せずに false を返す。
+    /// 空のまとまりは、allowsEmpty が true のときだけ登録する(あとで中身を差し替えるまとまり)。
     @discardableResult
-    func addSection(_ section: [AppCommand]) -> Bool {
-        let ids = section.map(\.id)
-        guard !section.isEmpty,
-              Set(ids).count == ids.count,
-              ids.allSatisfy({ commandsByID[$0] == nil })
-        else { return false }
+    func addSection(_ section: [AppCommand], allowsEmpty: Bool = false) -> Bool {
+        guard allowsEmpty || !section.isEmpty, canRegister(section, ignoring: []) else { return false }
 
         sections.append(section)
         for command in section {
             commandsByID[command.id] = command
         }
         return true
+    }
+
+    /// index 番目のまとまりの中身を差し替える(利用者が足したアプリの一覧など)。空にしてもよい。
+    ///
+    /// ほかのまとまりと ID が重なる、またはまとまりの中で重複するときは、差し替えずに false を返す。
+    @discardableResult
+    func replaceSection(at index: Int, with section: [AppCommand]) -> Bool {
+        guard sections.indices.contains(index) else { return false }
+        let old = sections[index]
+        guard canRegister(section, ignoring: Set(old.map(\.id))) else { return false }
+
+        for command in old {
+            commandsByID[command.id] = nil
+        }
+        sections[index] = section
+        for command in section {
+            commandsByID[command.id] = command
+        }
+        return true
+    }
+
+    /// ID がまとまりの中で重複せず、ignoring 以外の登録済みのコマンドとも重ならないか
+    private func canRegister(_ section: [AppCommand], ignoring: Set<CommandID>) -> Bool {
+        let ids = section.map(\.id)
+        return Set(ids).count == ids.count
+            && ids.allSatisfy { commandsByID[$0] == nil || ignoring.contains($0) }
     }
 
     func command(for id: CommandID) -> AppCommand? {
