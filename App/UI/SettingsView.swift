@@ -132,7 +132,7 @@ struct SettingsView: View {
     }
 
     private func label(for id: CommandID) -> String {
-        if recordingID == id { return "キーを押してください" }
+        if recordingID == id { return "キーを選択" }
         return settings.keyBindings[id]?.displayString ?? "なし"
     }
 
