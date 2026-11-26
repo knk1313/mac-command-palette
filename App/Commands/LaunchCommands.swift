@@ -38,12 +38,22 @@ enum LaunchCommands {
         "launch.vscode": kVK_ANSI_V,
     ]
 
+    /// 最初から入っているアプリすべての既定のショートカット。
+    /// 利用者が一覧から外したアプリの分も含むので、「既定に戻す」で一覧と一緒に戻せる
+    static var defaultKeyBindings: [CommandID: KeyCombo] {
+        defaultKeyCodes.mapValues(defaultCombo)
+    }
+
+    private static func defaultCombo(_ keyCode: Int) -> KeyCombo {
+        KeyCombo(keyCode: keyCode, carbonModifiers: controlKey | optionKey)
+    }
+
     static func section(items: [LaunchItem]) -> [AppCommand] {
         items.map { item in
             AppCommand(
                 id: item.id,
                 title: item.title,
-                defaultShortcut: defaultKeyCodes[item.id].map { KeyCombo(keyCode: $0, carbonModifiers: controlKey | optionKey) },
+                defaultShortcut: defaultKeyCodes[item.id].map(defaultCombo),
                 perform: { AppLauncher.open(item) }
             )
         }

@@ -13,6 +13,7 @@ struct SettingsView: View {
 
     @State private var recordingID: CommandID?
     @State private var keyMonitor: Any?
+    @State private var isConfirmingReset = false
 
     var body: some View {
         Form {
@@ -29,8 +30,16 @@ struct SettingsView: View {
                     Text("ボタンを押してから、新しいキーの組み合わせを押します。⌃・⌥・⌘ のどれかを含めてください。esc で取り消します。")
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("既定に戻す") { settings.resetKeyBindings() }
+                    Button("既定に戻す") { isConfirmingReset = true }
                 }
+            }
+            .confirmationDialog(
+                "ショートカットとアプリの一覧を既定に戻しますか？",
+                isPresented: $isConfirmingReset
+            ) {
+                Button("既定に戻す", role: .destructive) { resetToDefaults() }
+            } message: {
+                Text("アプリの一覧は最初から入っているアプリだけになり、自分で足したアプリは外れます。")
             }
 
             Section {
@@ -151,6 +160,14 @@ struct SettingsView: View {
         let item = launchItems.add(picked)
         // すでに一覧にあったアプリなら、そちらのショートカットを入力し直す
         startRecording(item.id)
+    }
+
+    /// 一覧を先に戻してから、ショートカットを戻す。
+    /// 戻したアプリのコマンドが登録されてからショートカットを割り当てるので、外していたアプリのキーも効く
+    private func resetToDefaults() {
+        stopRecording()
+        launchItems.resetToDefaults()
+        settings.resetKeyBindings()
     }
 
     private func removeApplication(_ id: CommandID) {

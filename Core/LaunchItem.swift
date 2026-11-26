@@ -58,4 +58,19 @@ enum LaunchItemList {
         var seen = Set<CommandID>()
         return items.filter { seen.insert($0.id).inserted }
     }
+
+    /// 保存した一覧に、まだ見たことのない既定のアプリを最後に足す。
+    ///
+    /// knownDefaultIDs は、これまでに一覧へ入れたことのある既定のアプリの ID。
+    /// 利用者が外した既定のアプリはここに残るので、外したまま戻さない。
+    /// 戻り値の added は、今回足したアプリの ID(既定のショートカットを割り当てるのに使う)。
+    static func merging(
+        saved: [LaunchItem],
+        defaults: [LaunchItem],
+        knownDefaultIDs: Set<CommandID>
+    ) -> (items: [LaunchItem], added: [CommandID]) {
+        let savedIDs = Set(saved.map(\.id))
+        let new = defaults.filter { !knownDefaultIDs.contains($0.id) && !savedIDs.contains($0.id) }
+        return (saved + new, new.map(\.id))
+    }
 }

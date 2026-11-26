@@ -8,7 +8,11 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var launchItems = LaunchItemStore(defaultItems: LaunchCommands.defaultItems)
     private lazy var commands: CommandRegistry = makeCommands()
-    private lazy var settings = AppSettings(defaultKeyBindings: commands.defaultKeyBindings)
+    // アプリの呼び出しは、いまの一覧ではなく最初から入っているアプリすべての既定を使う。
+    // 一覧から外したアプリも、「既定に戻す」で一覧と一緒にショートカットが戻る
+    private lazy var settings = AppSettings(
+        defaultKeyBindings: commands.defaultKeyBindings.merging(LaunchCommands.defaultKeyBindings) { current, _ in current }
+    )
     private lazy var windowManager = WindowManager(settings: settings)
     private lazy var hotKeys = HotKeyCenter()
     private lazy var permissionWindow = PermissionWindowController()
@@ -36,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launchItems.onChange = { [weak self] in
             self?.reloadLaunchCommands()
         }
+        assignShortcutsToAddedDefaults()
         applyKeyBindings()
 
         if !AccessibilityPermission.check(prompt: false) {
@@ -70,6 +75,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         commands.replaceSection(at: launchSectionIndex, with: LaunchCommands.section(items: launchItems.items))
         menuBar?.rebuild()
         applyKeyBindings()
+    }
+
+    /// 起動したときに一覧へ足した新しい既定のアプリに、既定のショートカットを割り当てる。
+    /// 利用者がその組み合わせをほかのコマンドに使っていれば、そちらを優先して割り当てない
+    private func assignShortcutsToAddedDefaults() {
+        for id in launchItems.addedDefaultIDs {
+            guard settings.keyBindings[id] == nil,
+                  let combo = LaunchCommands.defaultKeyBindings[id],
+                  !settings.keyBindings.values.contains(combo)
+            else { continue }
+            settings.setKeyCombo(combo, for: id)
+        }
     }
 
     private func setHotKeysPaused(_ paused: Bool) {
