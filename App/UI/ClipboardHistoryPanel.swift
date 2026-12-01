@@ -162,6 +162,9 @@ final class ClipboardHistoryPanelController {
             defer: false
         )
         panel.contentViewController = NSHostingController(rootView: view)
+        // NSHostingController は最初のレイアウトまで大きさが 0 なので、ここで決めておく。
+        // 決めないと、初めて開いたときだけ大きさ 0 として位置を計算し、画面の右へはみ出る
+        panel.setContentSize(ClipboardHistoryView.size)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
