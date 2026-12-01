@@ -161,7 +161,11 @@ final class ClipboardHistoryPanelController {
             backing: .buffered,
             defer: false
         )
-        panel.contentViewController = NSHostingController(rootView: view)
+        let hosting = NSHostingController(rootView: view)
+        // 大きさは固定なので、SwiftUI の側からウィンドウの大きさを変えさせない。
+        // 変えさせると、最初のレイアウトのあとでタイトルバーの分だけ高くなり、初めて開いたときと位置がずれる
+        hosting.sizingOptions = []
+        panel.contentViewController = hosting
         // NSHostingController は最初のレイアウトまで大きさが 0 なので、ここで決めておく。
         // 決めないと、初めて開いたときだけ大きさ 0 として位置を計算し、画面の右へはみ出る
         panel.setContentSize(ClipboardHistoryView.size)
