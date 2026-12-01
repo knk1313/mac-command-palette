@@ -16,9 +16,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var windowManager = WindowManager(settings: settings)
     private lazy var hotKeys = HotKeyCenter()
     private lazy var permissionWindow = PermissionWindowController()
-    private lazy var settingsWindow = SettingsWindowController(settings: settings, launchItems: launchItems, commands: commands) { [weak self] isRecording in
+    private lazy var settingsWindow = SettingsWindowController(
+        settings: settings,
+        launchItems: launchItems,
+        clipboardHistory: clipboardHistory,
+        commands: commands
+    ) { [weak self] isRecording in
         self?.setHotKeysPaused(isRecording)
     }
+    private lazy var clipboardHistory = ClipboardHistoryStore(retention: settings.clipboardRetention)
+    private lazy var clipboardMonitor = ClipboardMonitor()
+    private lazy var clipboardPanel = ClipboardHistoryPanelController(store: clipboardHistory, monitor: clipboardMonitor)
     private var menuBar: MenuBarController?
     /// アプリの呼び出しのまとまりが、登録の何番目にあるか。一覧を変えたら、ここを差し替える
     private var launchSectionIndex = 0
@@ -40,6 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launchItems.onChange = { [weak self] in
             self?.reloadLaunchCommands()
         }
+        clipboardMonitor.onCopy = { [weak self] text, source in
+            self?.clipboardHistory.record(text, source: source)
+        }
+        settings.onClipboardHistoryChange = { [weak self] in
+            self?.applyClipboardSettings()
+        }
+        applyClipboardSettings()
         assignShortcutsToAddedDefaults()
         applyKeyBindings()
 
@@ -50,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         hotKeys.unregisterAll()
+        clipboardMonitor.stop()
+        clipboardHistory.saveNow()
     }
 
     /// すべてのコマンドを登録する。新しいコマンドはここにまとまりとして足す。
@@ -64,6 +81,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launchSectionIndex = registry.sections.count
         // 利用者が一覧を空にしても、あとで足せるように場所を取っておく
         registry.addSection(LaunchCommands.section(items: launchItems.items), allowsEmpty: true)
+        registry.addSection(ClipboardCommands.section { [weak self] in
+            self?.clipboardPanel.toggle()
+        })
         registry.addSection(AppCommands.section { [weak self] in
             self?.settingsWindow.show()
         })
@@ -86,6 +106,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                   !settings.keyBindings.values.contains(combo)
             else { continue }
             settings.setKeyCombo(combo, for: id)
+        }
+    }
+
+    /// クリップボードの履歴の設定を、見張りと保存期間に反映する
+    private func applyClipboardSettings() {
+        clipboardHistory.retention = settings.clipboardRetention
+        if settings.clipboardHistoryEnabled {
+            clipboardMonitor.start()
+        } else {
+            clipboardMonitor.stop()
         }
     }
 

@@ -25,4 +25,34 @@ enum KeyBindingCoding {
         }
         return bindings
     }
+
+    /// 「これまでに知っていたコマンド」の記録を入れたのと同じ版で足した、既定のショートカットを持つコマンド。
+    ///
+    /// 記録のない前の版で保存した設定は、これら以外のコマンドをすべて知っていたものとして扱う。
+    /// 記録を入れたあとに足すコマンドは、ここに書かなくても新しいコマンドとして扱われる。
+    static let addedWithKnownIDs: Set<CommandID> = ["clipboard.showHistory"]
+
+    /// 保存したショートカットに、新しく足したコマンドの既定のショートカットを入れる。
+    ///
+    /// knownIDs は、これまでの起動で知っていたコマンドの ID。ここにないコマンドだけを新しいコマンドとみなす。
+    /// 利用者が外したショートカットは saved に入っていないが、knownIDs に残るので戻さない。
+    /// その組み合わせをほかのコマンドに使っていれば、そちらを優先して割り当てない。
+    /// 戻り値の added は、今回割り当てたコマンドの ID。
+    static func addingNewDefaults(
+        saved: [CommandID: KeyCombo],
+        defaults: [CommandID: KeyCombo],
+        knownIDs: Set<CommandID>
+    ) -> (bindings: [CommandID: KeyCombo], added: [CommandID]) {
+        var bindings = saved
+        var added: [CommandID] = []
+        for (id, combo) in defaults.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            guard !knownIDs.contains(id),
+                  bindings[id] == nil,
+                  !bindings.values.contains(combo)
+            else { continue }
+            bindings[id] = combo
+            added.append(id)
+        }
+        return (bindings, added)
+    }
 }

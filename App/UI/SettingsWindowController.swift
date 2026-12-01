@@ -9,13 +9,21 @@ import SwiftUI
 final class SettingsWindowController {
     private let settings: AppSettings
     private let launchItems: LaunchItemStore
+    private let clipboardHistory: ClipboardHistoryStore
     private let commands: CommandRegistry
     private let onRecordingChange: (Bool) -> Void
     private var window: NSWindow?
 
-    init(settings: AppSettings, launchItems: LaunchItemStore, commands: CommandRegistry, onRecordingChange: @escaping (Bool) -> Void) {
+    init(
+        settings: AppSettings,
+        launchItems: LaunchItemStore,
+        clipboardHistory: ClipboardHistoryStore,
+        commands: CommandRegistry,
+        onRecordingChange: @escaping (Bool) -> Void
+    ) {
         self.settings = settings
         self.launchItems = launchItems
+        self.clipboardHistory = clipboardHistory
         self.commands = commands
         self.onRecordingChange = onRecordingChange
     }
@@ -42,6 +50,7 @@ final class SettingsWindowController {
         let view = SettingsView(
             settings: settings,
             launchItems: launchItems,
+            clipboardHistory: clipboardHistory,
             commandSections: sections,
             onRecordingChange: onRecordingChange
         )
