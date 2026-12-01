@@ -139,7 +139,7 @@ final class ClipboardHistoryPanelController {
             }
             // ⌘↩ はクリップボードに入れるだけで、貼り付けない
             use(entry, paste: !command)
-        case kVK_ANSI_Period where command:
+        case kVK_ANSI_Period where command, kVK_ANSI_KeypadDecimal where command:
             if let entry = selectedEntry { togglePin(entry) }
         case kVK_Delete where command:
             if let entry = selectedEntry { remove(entry) }
@@ -254,6 +254,8 @@ struct ClipboardHistoryView: View {
             footer
         }
         .frame(width: Self.size.width, height: Self.size.height)
+        // タイトルバーは隠しているので、その分の余白を上に空けない
+        .ignoresSafeArea()
         .onAppear { isSearchFocused = true }
         .onChange(of: model.openCount) { isSearchFocused = true }
         // 検索の文字を変えたら、いちばん上の項目を選ぶ
