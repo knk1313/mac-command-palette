@@ -150,4 +150,48 @@ final class KeyBindingCodingTests: XCTestCase {
     func testBrokenDataIsNil() {
         XCTAssertNil(KeyBindingCoding.decode(Data("not json".utf8)))
     }
+
+    // MARK: - 新しいコマンドの既定のショートカット
+
+    private let history = KeyCombo(keyCode: 4, carbonModifiers: 6144)
+
+    func testNewCommandGetsDefault() {
+        let result = KeyBindingCoding.addingNewDefaults(
+            saved: ["window.leftHalf": left],
+            defaults: ["window.leftHalf": left, "clipboard.showHistory": history],
+            knownIDs: ["window.leftHalf"]
+        )
+        XCTAssertEqual(result.bindings, ["window.leftHalf": left, "clipboard.showHistory": history])
+        XCTAssertEqual(result.added, ["clipboard.showHistory"])
+    }
+
+    func testRemovedShortcutOfKnownCommandStaysRemoved() {
+        // 利用者が外したショートカットは、知っていたコマンドなので戻さない
+        let result = KeyBindingCoding.addingNewDefaults(
+            saved: [:],
+            defaults: ["window.leftHalf": left],
+            knownIDs: ["window.leftHalf"]
+        )
+        XCTAssertEqual(result.bindings, [:])
+        XCTAssertEqual(result.added, [])
+    }
+
+    func testNewDefaultIsSkippedWhenComboIsTaken() {
+        // 利用者が同じ組み合わせをほかのコマンドに使っていれば、そちらを優先する
+        let result = KeyBindingCoding.addingNewDefaults(
+            saved: ["window.leftHalf": history],
+            defaults: ["clipboard.showHistory": history],
+            knownIDs: ["window.leftHalf"]
+        )
+        XCTAssertEqual(result.bindings, ["window.leftHalf": history])
+        XCTAssertEqual(result.added, [])
+    }
+
+    func testLegacySettingsTreatAddedCommandsAsNew() {
+        // 記録のない前の版の設定は、addedWithKnownIDs 以外を知っていたものとして扱う
+        let defaults: [CommandID: KeyCombo] = ["window.leftHalf": left, "clipboard.showHistory": history]
+        let known = Set(defaults.keys).subtracting(KeyBindingCoding.addedWithKnownIDs)
+        let result = KeyBindingCoding.addingNewDefaults(saved: [:], defaults: defaults, knownIDs: known)
+        XCTAssertEqual(result.bindings, ["clipboard.showHistory": history])
+    }
 }

@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var launchItems: LaunchItemStore
+    @ObservedObject var clipboardHistory: ClipboardHistoryStore
     /// 設定画面に並べるコマンド。CommandRegistry の sections から、アプリの呼び出しを除いて作る
     let commandSections: [[CommandSummary]]
     /// ショートカットの入力を待っている間は true。その間はグローバルホットキーを止める
@@ -14,6 +15,7 @@ struct SettingsView: View {
     @State private var recordingID: CommandID?
     @State private var keyMonitor: Any?
     @State private var isConfirmingReset = false
+    @State private var isConfirmingClearHistory = false
 
     var body: some View {
         Form {
@@ -76,6 +78,36 @@ struct SettingsView: View {
                 Toggle(isOn: $settings.cycleWidths) {
                     Text("左半分・右半分を続けて押すと、幅を 1/2 → 1/3 → 2/3 と切り替える")
                 }
+            }
+
+            Section {
+                Toggle("コピーした文字を履歴に記録する", isOn: $settings.clipboardHistoryEnabled)
+                Picker("残す期間", selection: $settings.clipboardRetention) {
+                    ForEach(ClipboardRetention.allCases) { retention in
+                        Text(retention.title).tag(retention)
+                    }
+                }
+                LabeledContent("記録している件数") {
+                    HStack(spacing: 8) {
+                        Text("\(clipboardHistory.entries.count) 件")
+                            .monospacedDigit()
+                        Button("履歴を消去…") { isConfirmingClearHistory = true }
+                            .disabled(clipboardHistory.entries.isEmpty)
+                    }
+                }
+            } header: {
+                Text("クリップボードの履歴")
+            } footer: {
+                Text("パスワード管理アプリからのコピーと、機密や一時的の印が付いたコピーは記録しません。ピン留めした項目は、期間を過ぎても残ります。")
+                    .foregroundStyle(.secondary)
+            }
+            .confirmationDialog(
+                "クリップボードの履歴をすべて消しますか？",
+                isPresented: $isConfirmingClearHistory
+            ) {
+                Button("消去", role: .destructive) { clipboardHistory.removeAll() }
+            } message: {
+                Text("ピン留めした項目も消えます。元には戻せません。")
             }
         }
         .formStyle(.grouped)
