@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		0A0000000000000000000060 /* MacSettingsUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0A0000000000000000000062 /* MacSettingsUI */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		0A0000000000000000000004 /* Mac Command Palette.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mac Command Palette.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A0000000000000000000005 /* mac-command-palette-tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = mac-command-palette-tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -34,6 +38,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0A0000000000000000000060 /* MacSettingsUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -87,6 +92,7 @@
 			);
 			name = "mac-command-palette";
 			packageProductDependencies = (
+				0A0000000000000000000062 /* MacSettingsUI */,
 			);
 			productName = "mac-command-palette";
 			productReference = 0A0000000000000000000004 /* Mac Command Palette.app */;
@@ -133,6 +139,9 @@
 				};
 			};
 			buildConfigurationList = 0A0000000000000000000040 /* Build configuration list for PBXProject "mac-command-palette" */;
+			packageReferences = (
+				0A0000000000000000000061 /* XCRemoteSwiftPackageReference "mac-settings-ui" */,
+			);
 			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -300,6 +309,25 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0A0000000000000000000061 /* XCRemoteSwiftPackageReference "mac-settings-ui" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/knk1313/mac-settings-ui";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0A0000000000000000000062 /* MacSettingsUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0A0000000000000000000061 /* XCRemoteSwiftPackageReference "mac-settings-ui" */;
+			productName = MacSettingsUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		0A0000000000000000000040 /* Build configuration list for PBXProject "mac-command-palette" */ = {

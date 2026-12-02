@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import MacSettingsUI
 import SwiftUI
 
 /// 設定画面。
@@ -18,147 +19,152 @@ struct SettingsView: View {
     @State private var isConfirmingClearHistory = false
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(Array(commandSections.enumerated()), id: \.offset) { _, section in
-                    ForEach(section) { command in
-                        shortcutRow(command)
-                    }
-                }
-            } header: {
-                Text("ショートカット")
-            } footer: {
-                HStack {
-                    Text("ボタンを押してから、新しいキーの組み合わせを押します。⌃・⌥・⌘ のどれかを含めてください。esc で取り消します。")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("既定に戻す") { isConfirmingReset = true }
-                }
-            }
-            .confirmationDialog(
-                "ショートカットとアプリの一覧を既定に戻しますか？",
-                isPresented: $isConfirmingReset
-            ) {
-                Button("既定に戻す", role: .destructive) { resetToDefaults() }
-            } message: {
-                Text("アプリの一覧は最初から入っているアプリだけになり、自分で足したアプリは外れます。")
-            }
+        SettingsPage {
+            shortcutsSection
+            launchItemsSection
+            windowSection
+            clipboardSection
+        }
+        // コマンドが増えると画面に収まらないため、高さを抑えて中をスクロールさせる。
+        // 横に広く縦に短い大きさで開き、ウィンドウの端をドラッグして大きさを変えられる
+        .frame(minWidth: 480, idealWidth: 600, maxWidth: .infinity,
+               minHeight: 320, idealHeight: 420, maxHeight: .infinity)
+        .onDisappear { stopRecording() }
+        .confirmationDialog(
+            "ショートカットとアプリの一覧を既定に戻しますか？",
+            isPresented: $isConfirmingReset
+        ) {
+            Button("既定に戻す", role: .destructive) { resetToDefaults() }
+        } message: {
+            Text("アプリの一覧は最初から入っているアプリだけになり、自分で足したアプリは外れます。")
+        }
+        .confirmationDialog(
+            "クリップボードの履歴をすべて消しますか？",
+            isPresented: $isConfirmingClearHistory
+        ) {
+            Button("消去", role: .destructive) { clipboardHistory.removeAll() }
+        } message: {
+            Text("ピン留めした項目も消えます。元には戻せません。")
+        }
+    }
 
-            Section {
-                ForEach(launchItems.items) { item in
-                    shortcutRow(CommandSummary(id: item.id, title: item.title), removable: true)
-                }
-                if launchItems.items.isEmpty {
-                    Text("アプリがありません")
-                        .foregroundStyle(.secondary)
-                }
-            } header: {
-                Text("アプリの呼び出し")
-            } footer: {
-                HStack {
-                    Text("ショートカットを押すと、アプリを前面に出します。起動していなければ起動します。")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("アプリを追加…") { addApplication() }
-                }
-            }
+    // MARK: - 区画
 
-            Section("ウィンドウ") {
-                LabeledContent("ウィンドウ間の余白") {
-                    HStack(spacing: 6) {
-                        TextField("余白", value: $settings.gap, format: .number)
-                            .labelsHidden()
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 56)
-                        Stepper("余白", value: $settings.gap, in: AppSettings.gapRange)
-                            .labelsHidden()
-                        Text("px")
-                    }
-                }
-                Toggle(isOn: $settings.cycleWidths) {
-                    Text("左半分・右半分を続けて押すと、幅を 1/2 → 1/3 → 2/3 と切り替える")
-                }
+    private var shortcutsSection: some View {
+        let commands = commandSections.flatMap { $0 }
+        return SettingsSection(
+            "ショートカット",
+            footer: "ボタンを押してから、新しいキーの組み合わせを押します。⌃・⌥・⌘ のどれかを含めてください。esc で取り消します。"
+        ) {
+            ForEach(Array(commands.enumerated()), id: \.element.id) { index, command in
+                if index > 0 { SettingsDivider() }
+                shortcutRow(command)
             }
+            SettingsDivider()
+            SettingsRow(title: "ショートカットとアプリの一覧") {
+                Button("既定に戻す") { isConfirmingReset = true }
+                    .buttonStyle(.settings)
+            }
+        }
+    }
 
-            Section {
-                Toggle("コピーした文字を履歴に記録する", isOn: $settings.clipboardHistoryEnabled)
+    private var launchItemsSection: some View {
+        SettingsSection(
+            "アプリの呼び出し",
+            footer: "ショートカットを押すと、アプリを前面に出します。起動していなければ起動します。"
+        ) {
+            ForEach(launchItems.items) { item in
+                shortcutRow(CommandSummary(id: item.id, title: item.title), removable: true)
+                SettingsDivider()
+            }
+            if launchItems.items.isEmpty {
+                SettingsRow(title: "アプリがありません")
+                SettingsDivider()
+            }
+            SettingsRow(title: "アプリを追加") {
+                Button("アプリを追加…") { addApplication() }
+                    .buttonStyle(.settings)
+            }
+        }
+    }
+
+    private var windowSection: some View {
+        SettingsSection("ウィンドウ") {
+            SettingsRow(title: "ウィンドウ間の余白") {
+                TextField("余白", value: $settings.gap, format: .number)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 56)
+                Stepper("余白", value: $settings.gap, in: AppSettings.gapRange)
+                    .labelsHidden()
+                Text("px").foregroundStyle(.secondary)
+            }
+            SettingsDivider()
+            SettingsToggleRow("左半分・右半分を続けて押すと、幅を 1/2 → 1/3 → 2/3 と切り替える",
+                              isOn: $settings.cycleWidths)
+        }
+    }
+
+    private var clipboardSection: some View {
+        SettingsSection(
+            "クリップボードの履歴",
+            footer: "パスワード管理アプリからのコピーと、機密や一時的の印が付いたコピーは記録しません。ピン留めした項目は、期間を過ぎても残ります。"
+        ) {
+            SettingsToggleRow("コピーした文字を履歴に記録する", isOn: $settings.clipboardHistoryEnabled)
+            SettingsDivider()
+            SettingsRow(title: "残す期間") {
                 Picker("残す期間", selection: $settings.clipboardRetention) {
                     ForEach(ClipboardRetention.allCases) { retention in
                         Text(retention.title).tag(retention)
                     }
                 }
-                LabeledContent("記録している件数") {
-                    HStack(spacing: 8) {
-                        Text("\(clipboardHistory.entries.count) 件")
-                            .monospacedDigit()
-                        Button("履歴を消去…") { isConfirmingClearHistory = true }
-                            .disabled(clipboardHistory.entries.isEmpty)
-                    }
-                }
-            } header: {
-                Text("クリップボードの履歴")
-            } footer: {
-                Text("パスワード管理アプリからのコピーと、機密や一時的の印が付いたコピーは記録しません。ピン留めした項目は、期間を過ぎても残ります。")
-                    .foregroundStyle(.secondary)
+                .labelsHidden()
+                .fixedSize()
             }
-            .confirmationDialog(
-                "クリップボードの履歴をすべて消しますか？",
-                isPresented: $isConfirmingClearHistory
-            ) {
-                Button("消去", role: .destructive) { clipboardHistory.removeAll() }
-            } message: {
-                Text("ピン留めした項目も消えます。元には戻せません。")
+            SettingsDivider()
+            SettingsRow(title: "記録している件数") {
+                Text("\(clipboardHistory.entries.count) 件")
+                    .monospacedDigit().foregroundStyle(.secondary)
+                Button("履歴を消去…") { isConfirmingClearHistory = true }
+                    .buttonStyle(.settings)
+                    .disabled(clipboardHistory.entries.isEmpty)
             }
         }
-        .formStyle(.grouped)
-        // コマンドが増えると画面に収まらないため、高さを抑えて Form の中をスクロールさせる。
-        // 横に広く縦に短い大きさで開き、ウィンドウの端をドラッグして大きさを変えられる
-        .frame(minWidth: 480, idealWidth: 600, maxWidth: .infinity,
-               minHeight: 320, idealHeight: 420, maxHeight: .infinity)
-        .onDisappear { stopRecording() }
     }
 
     private func shortcutRow(_ command: CommandSummary, removable: Bool = false) -> some View {
         let id = command.id
-        return LabeledContent {
-            HStack(spacing: 6) {
-                Button {
-                    recordingID == id ? stopRecording() : startRecording(id)
-                } label: {
-                    Text(label(for: id))
-                        .monospacedDigit()
-                        .frame(minWidth: 110)
-                }
-                Button {
-                    settings.setKeyCombo(nil, for: id)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("ショートカットを外す")
-                .opacity(settings.keyBindings[id] == nil ? 0 : 1)
-                .disabled(settings.keyBindings[id] == nil)
-                if removable {
-                    Button {
-                        removeApplication(id)
-                    } label: {
-                        Image(systemName: "minus.circle")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.borderless)
-                    .help("一覧から外す")
-                    .accessibilityLabel("\(command.title)を一覧から外す")
-                }
+        return SettingsRow(
+            title: command.title,
+            subtitle: settings.unavailableCommands.contains(id) ? "ほかのアプリが使用中のため登録できません" : nil
+        ) {
+            Button {
+                recordingID == id ? stopRecording() : startRecording(id)
+            } label: {
+                Text(label(for: id))
+                    .monospacedDigit()
+                    .frame(minWidth: 110)
             }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(command.title)
-                if settings.unavailableCommands.contains(id) {
-                    Text("ほかのアプリが使用中のため登録できません")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+            .buttonStyle(.settings)
+            Button {
+                settings.setKeyCombo(nil, for: id)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("ショートカットを外す")
+            .opacity(settings.keyBindings[id] == nil ? 0 : 1)
+            .disabled(settings.keyBindings[id] == nil)
+            if removable {
+                Button {
+                    removeApplication(id)
+                } label: {
+                    Image(systemName: "minus")
                 }
+                .buttonStyle(.settingsIcon)
+                .help("一覧から外す")
+                .accessibilityLabel("\(command.title)を一覧から外す")
             }
         }
     }
