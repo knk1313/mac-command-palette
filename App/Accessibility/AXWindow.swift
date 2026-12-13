@@ -55,27 +55,20 @@ struct AXWindow {
 
     /// 目標の frame に合わせる。
     ///
-    /// 位置 → 大きさ → 位置の順に設定する。先に位置を決めないと、別の画面へ移すときに
-    /// 元の画面の大きさで制限されることがあり、大きさを変えると位置がずれるアプリもあるため、
-    /// 最後にもう一度位置を設定する。
-    /// 最小サイズなどで目標どおりにならなかったときは、実際の frame を読み直して
-    /// bounds の内側に収まるように位置を補正する。
+    /// 手順の詳細は `FrameApplier` を参照。bounds が nil ならはみ出し補正を行わない
+    /// (「元に戻す」で、利用者が置いた位置をそのまま再現するとき)。
     ///
     /// 戻り値は、設定し終えたあとの実際の frame。
     @discardableResult
-    /// bounds が nil なら補正しない(「元に戻す」で、利用者が置いた位置をそのまま再現するとき)。
     func setFrame(_ target: CGRect, keepingInside bounds: CGRect?) -> CGRect? {
         withEnhancedUserInterfaceDisabled {
-            setPosition(target.origin)
-            setSize(target.size)
-            setPosition(target.origin)
-
-            guard let actual = frame else { return nil }
-            guard let bounds else { return actual }
-            let corrected = LayoutCalculator.clamp(actual, into: bounds)
-            guard corrected.origin != actual.origin else { return actual }
-            setPosition(corrected.origin)
-            return frame
+            FrameApplier.apply(
+                target: target,
+                keepingInside: bounds,
+                readFrame: { frame },
+                setPosition: setPosition,
+                setSize: setSize
+            )
         }
     }
 

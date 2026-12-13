@@ -46,7 +46,8 @@ final class WindowManager {
                 undoStack: SnapHistory.undoStack(record: record, current: current, action: action),
                 applied: actual,
                 action: action,
-                cycleStep: plan.cycleStep
+                cycleStep: plan.cycleStep,
+                layout: plan.keptLayout
             ),
             for: key
         )
@@ -59,6 +60,8 @@ final class WindowManager {
         /// はみ出したときに収める領域
         var bounds: CGRect
         var cycleStep = 0
+        /// 画面を移して保った配置。記録に残し、続けて画面を移しても同じ配置を保てるようにする
+        var keptLayout: SnapLayout?
     }
 
     private func plan(
@@ -81,6 +84,13 @@ final class WindowManager {
             let direction: ScreenResolver.Direction = action == .nextDisplay ? .next : .previous
             guard let destination = ScreenResolver.adjacentDisplayIndex(from: index, in: displays, direction: direction) else { return nil }
             let bounds = displays[destination].visibleFrame
+            // 最大化・左右半分・1/4 のウィンドウは、移した先の画面で同じ配置を計算し直す。
+            // 比率で拡大・縮小すると、余白の幅や丸めの差で、その画面で置いたときと合わなくなるため
+            let gap = CGFloat(settings.gap)
+            if let layout = SnapHistory.layoutToKeep(record: record, current: current, visibleFrame: visible, gap: gap),
+               let target = LayoutCalculator.targetFrame(for: layout.action, in: bounds, gap: gap, cycleStep: layout.cycleStep) {
+                return Plan(target: target, bounds: bounds, keptLayout: layout)
+            }
             return Plan(target: LayoutCalculator.move(current, from: visible, to: bounds), bounds: bounds)
 
         case .leftHalf, .rightHalf, .maximize, .topLeft, .topRight, .bottomLeft, .bottomRight:

@@ -8,12 +8,19 @@ struct WindowRecord: Equatable {
     var applied: CGRect
     var action: SnapAction
     var cycleStep: Int
+    /// 画面を移して保った配置(最大化など)。続けて画面を移しても同じ配置を保つために使う。
+    /// action には押した操作を残し、幅の切り替えや「元に戻す」の判定をそちらで行う
+    var layout: SnapLayout? = nil
 }
 
 /// 「元に戻す」と、幅の切り替えの判定。
 enum SnapHistory {
     /// アプリが大きさを文字の幅などに合わせて丸めることがあるため、少しの差は同じとみなす
     static let tolerance: CGFloat = 2
+    /// 形から配置を判定するときに許すずれ。文字の幅や行の高さで大きさを丸めるアプリや、
+    /// 手でほぼいっぱいに広げたウィンドウも、最大化などとみなせるように広めにとる。
+    /// 配置どうしの辺は数百 pt 離れているので、取り違えることはない
+    static let layoutMatchTolerance: CGFloat = 40
     /// 戻り先を覚えておく数。超えたら古いものから捨てる
     static let undoLimit = 20
 
@@ -60,6 +67,22 @@ enum SnapHistory {
         }
         guard let index = ScreenResolver.displayIndex(for: original, in: displays) else { return original }
         return LayoutCalculator.clamp(original, into: displays[index].visibleFrame)
+    }
+
+    /// 別の画面へ移すときに保つ配置。最大化・左右半分・1/4 に置いた状態でなければ nil。
+    ///
+    /// このアプリで置いた状態のままなら、そのときの配置を使う。大きさを文字の幅で丸めるアプリでは、
+    /// 実際の frame が目標より小さくなり、形からは判定できないため。
+    /// 記録がなければ(アプリを起動し直した、ほかの方法で置いたなど)、今の frame の形から判定する。
+    /// 余白は今の設定の値と 0(macOS の「画面いっぱい」など)を試す。
+    static func layoutToKeep(record: WindowRecord?, current: CGRect, visibleFrame: CGRect, gap: CGFloat) -> SnapLayout? {
+        if let record, isStillApplied(record, current: current) {
+            if let layout = record.layout { return layout }
+            if LayoutCalculator.unitRect(for: record.action) != nil {
+                return SnapLayout(action: record.action, cycleStep: record.cycleStep)
+            }
+        }
+        return LayoutCalculator.matchingLayout(of: current, in: visibleFrame, gaps: [gap, 0], tolerance: layoutMatchTolerance)
     }
 
     /// 幅の切り替えの段階(0: 1/2、1: 1/3、2: 2/3)。

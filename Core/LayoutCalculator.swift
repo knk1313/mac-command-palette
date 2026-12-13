@@ -30,6 +30,12 @@ struct UnitRect: Equatable {
     static let full = UnitRect(minX: 0, maxX: 1, minY: 0, maxY: 1)
 }
 
+/// 画面に対する割合で決まる配置(最大化・左右半分・1/4)と、その幅の段階。
+struct SnapLayout: Equatable {
+    var action: SnapAction
+    var cycleStep: Int = 0
+}
+
 /// 画面の領域と操作から、ウィンドウの目標の frame を計算する。座標はすべて AX 座標。
 enum LayoutCalculator {
     /// 続けて押したときの幅の順番
@@ -117,6 +123,50 @@ enum LayoutCalculator {
             height: (frame.height * scaleY).rounded()
         )
         return clamp(moved, into: destination)
+    }
+
+    /// frame に最も近い、最大化・左右半分・1/4 の配置を返す。
+    ///
+    /// 余白は gaps の値をすべて試す。4 つの辺のずれの最大を「距離」とし、距離が最も小さい配置を選ぶ。
+    /// 距離が tolerance を超えるものしかなければ nil。
+    static func matchingLayout(
+        of frame: CGRect,
+        in visibleFrame: CGRect,
+        gaps: [CGFloat],
+        tolerance: CGFloat
+    ) -> SnapLayout? {
+        let candidates = SnapAction.allCases.flatMap { action -> [SnapLayout] in
+            guard unitRect(for: action) != nil else { return [] }
+            let steps = action.cyclesWidth ? Array(widthCycle.indices) : [0]
+            return steps.map { SnapLayout(action: action, cycleStep: $0) }
+        }
+        let frame = frame.standardized
+        let bounds = visibleFrame.standardized
+        var best: (layout: SnapLayout, distance: CGFloat)?
+        for gap in gaps {
+            for layout in candidates {
+                guard let target = targetFrame(for: layout.action, in: bounds, gap: gap, cycleStep: layout.cycleStep) else { continue }
+                let distance = max(
+                    abs(target.minX - frame.minX),
+                    abs(target.maxX - frame.maxX),
+                    abs(target.minY - frame.minY),
+                    abs(target.maxY - frame.maxY)
+                )
+                if distance <= tolerance, distance < (best?.distance ?? .infinity) {
+                    best = (layout, distance)
+                }
+            }
+        }
+        if let matched = best?.layout { return matched }
+        // Dock の表示切り替えなどで visibleFrame より外側まで広がっている場合も、
+        // visibleFrame 全体を覆っていれば最大化とみなす。
+        if frame.minX <= bounds.minX + tolerance,
+           frame.maxX >= bounds.maxX - tolerance,
+           frame.minY <= bounds.minY + tolerance,
+           frame.maxY >= bounds.maxY - tolerance {
+            return SnapLayout(action: .maximize)
+        }
+        return nil
     }
 
     /// frame が bounds からはみ出していれば、大きさは変えずに位置だけずらして内側に収める。
