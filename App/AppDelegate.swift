@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var clipboardHistory = ClipboardHistoryStore(retention: settings.clipboardRetention)
     private lazy var clipboardMonitor = ClipboardMonitor()
     private lazy var clipboardPanel = ClipboardHistoryPanelController(store: clipboardHistory, monitor: clipboardMonitor)
+    private lazy var windowSwitcher = WindowSwitcherController()
     private var menuBar: MenuBarController?
     /// アプリの呼び出しのまとまりが、登録の何番目にあるか。一覧を変えたら、ここを差し替える
     private var launchSectionIndex = 0
@@ -78,6 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for section in windowSections {
             registry.addSection(section)
         }
+        registry.addSection(SwitcherCommands.section { [weak self] id, backward in
+            self?.stepWindowSwitcher(id: id, backward: backward)
+        })
         launchSectionIndex = registry.sections.count
         // 利用者が一覧を空にしても、あとで足せるように場所を取っておく
         registry.addSection(LaunchCommands.section(items: launchItems.items), allowsEmpty: true)
@@ -88,6 +92,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.settingsWindow.show()
         })
         return registry
+    }
+
+    /// ウィンドウの切り替えの一覧を開くか、選ぶ候補を進める。
+    /// 呼んだコマンドのショートカットの修飾キー(⇧ を除く)を、離したら切り替えるキーにする
+    private func stepWindowSwitcher(id: CommandID, backward: Bool) {
+        let bindings = settings.keyBindings
+        windowSwitcher.step(
+            backward: backward,
+            holding: bindings[id]?.menuModifierMask.subtracting(.shift) ?? [],
+            nextKey: bindings[SwitcherCommands.next]?.displayString,
+            previousKey: bindings[SwitcherCommands.previous]?.displayString
+        )
     }
 
     /// アプリの一覧を変えたら、コマンドを差し替えて、メニューとホットキーを作り直す

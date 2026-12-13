@@ -119,7 +119,8 @@ struct AXWindow {
     }
 }
 
-private extension AXUIElement {
+// ウィンドウの切り替え(WindowCatalog)でも使う
+extension AXUIElement {
     func value(of attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(self, attribute as CFString, &value) == .success else { return nil }
