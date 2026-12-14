@@ -24,7 +24,7 @@ final class PermissionWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = PermissionView(openSettings: AccessibilityPermission.openSystemSettings)
+        let view = PermissionView(openSettings: AccessibilityPermission.requestAndOpenSystemSettings)
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "Mac Command Palette"
         window.styleMask = [.titled, .closable]
