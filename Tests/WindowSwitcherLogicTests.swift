@@ -96,6 +96,51 @@ final class WindowSwitcherLogicTests: XCTestCase {
         XCTAssertEqual(result.map(\.windowID), [7])
     }
 
+    // MARK: - 使った順
+
+    func testRecentlyUsedOrderBeatsStackingOrder() {
+        var recency = WindowRecency()
+        // 起動したときの重なり順は 1, 2, 3。そのあと 3(ほかのデスクトップ)、2、1 の順に使った
+        recency.append(unknown: [1, 2, 3])
+        recency.touch(3)
+        recency.touch(2)
+        recency.touch(1)
+        let result = WindowSwitcherLogic.candidates(
+            from: [window(1), window(2, pid: 2), window(3, pid: 3, title: "別のデスクトップ", onScreen: false)],
+            regularApps: apps, excluding: ownPID, frontmostPID: 1, recency: recency
+        )
+        // 見えていないウィンドウも、1 つ前に使っていれば 3 番目ではなく使った順の位置に来る
+        XCTAssertEqual(result.map(\.windowID), [1, 2, 3])
+        recency.touch(3)
+        recency.touch(1)
+        let reordered = WindowSwitcherLogic.candidates(
+            from: [window(1), window(2, pid: 2), window(3, pid: 3, title: "別のデスクトップ", onScreen: false)],
+            regularApps: apps, excluding: ownPID, frontmostPID: 1, recency: recency
+        )
+        XCTAssertEqual(reordered.map(\.windowID), [1, 3, 2])
+    }
+
+    func testUnrecordedWindowsFollowInStackingOrder() {
+        var recency = WindowRecency()
+        recency.touch(5)
+        let result = WindowSwitcherLogic.candidates(
+            from: [window(4, title: "b", onScreen: false), window(6), window(5)],
+            regularApps: apps, excluding: ownPID, recency: recency
+        )
+        XCTAssertEqual(result.map(\.windowID), [5, 6, 4])
+    }
+
+    func testRecencyTouchPruneAndAppend() {
+        var recency = WindowRecency()
+        recency.append(unknown: [1, 2, 3])
+        recency.touch(3)
+        XCTAssertEqual(recency.order, [3, 1, 2])
+        recency.append(unknown: [2, 4])
+        XCTAssertEqual(recency.order, [3, 1, 2, 4])
+        recency.prune(keeping: [1, 4])
+        XCTAssertEqual(recency.order, [1, 4])
+    }
+
     // MARK: - 選ぶ番号
 
     func testInitialSelectionIsPreviousWindow() {

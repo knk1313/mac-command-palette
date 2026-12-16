@@ -28,13 +28,15 @@ enum WindowCatalog {
     /// 応答しないアプリで一覧を開くのが遅れないようにする、AX の待ち時間(秒)
     private static let messagingTimeout: Float = 0.2
 
-    /// 今の候補を、手前のウィンドウから順に返す
-    static func currentItems() -> [SwitcherItem] {
+    /// 今の候補を、最近使ったウィンドウから順に返す。tracker の記録も今の状態に合わせる
+    static func currentItems(tracker: WindowFocusTracker) -> [SwitcherItem] {
         let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let appsByPID = Dictionary(apps.map { ($0.processIdentifier, $0) }) { first, _ in first }
         let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         // AX に問い合わせる数を減らすため、先に通常のウィンドウだけに絞る
-        var windows = list.compactMap(windowInfo(from:))
+        let all = list.compactMap(windowInfo(from:))
+        tracker.refresh(existing: Set(all.map(\.windowID)))
+        var windows = all
             .filter { appsByPID[$0.pid] != nil && WindowSwitcherLogic.isNormalWindow($0) }
 
         // タイトルが空のウィンドウと見えていないウィンドウは、AX でタイトルと最小化の状態を確かめる。
@@ -56,7 +58,8 @@ enum WindowCatalog {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
         return WindowSwitcherLogic.candidates(
-            from: windows, regularApps: Set(appsByPID.keys), excluding: ownPID, frontmostPID: frontmostPID
+            from: windows, regularApps: Set(appsByPID.keys), excluding: ownPID, frontmostPID: frontmostPID,
+            recency: tracker.recency
         )
             .map { info in
                 let app = appsByPID[info.pid]
@@ -110,7 +113,7 @@ enum WindowCatalog {
 
     // MARK: - 読み取り
 
-    private static func windowInfo(from entry: [String: Any]) -> SwitcherWindowInfo? {
+    static func windowInfo(from entry: [String: Any]) -> SwitcherWindowInfo? {
         guard let number = entry[kCGWindowNumber as String] as? UInt32,
               let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
               let boundsValue = entry[kCGWindowBounds as String] as? NSDictionary,

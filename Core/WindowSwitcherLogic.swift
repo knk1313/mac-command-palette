@@ -38,7 +38,8 @@ enum WindowSwitcherLogic {
     /// - 今のデスクトップに見えていないウィンドウは、タイトルのあるものだけ。
     ///   見えないウィンドウにはタイトルのない補助のウィンドウが多く、それを除くため
     ///
-    /// 並び順は、見えているウィンドウを手前から順に、そのあとに見えていないウィンドウを続ける。
+    /// 並び順は、recency(使った順の記録)にあるものを最近使った順に並べ、記録にないものを後ろに続ける。
+    /// 記録にないものは、見えているウィンドウを手前から順に、そのあとに見えていないウィンドウを続ける。
     /// windows は CGWindowList の順(手前から奥)のまま渡す。
     ///
     /// 前面のアプリ(frontmostPID)のいちばん手前のウィンドウは、先頭に移す。
@@ -48,7 +49,8 @@ enum WindowSwitcherLogic {
         from windows: [SwitcherWindowInfo],
         regularApps: Set<Int32>,
         excluding ownPID: Int32,
-        frontmostPID: Int32? = nil
+        frontmostPID: Int32? = nil,
+        recency: WindowRecency = WindowRecency()
     ) -> [SwitcherWindowInfo] {
         var seen = Set<UInt32>()
         let usable = windows.filter { window in
@@ -59,8 +61,10 @@ enum WindowSwitcherLogic {
             else { return false }
             return seen.insert(window.windowID).inserted
         }
-        var ordered = usable.filter(\.isOnScreen) + usable.filter { !$0.isOnScreen }
-        if let frontmostPID, let index = ordered.firstIndex(where: { $0.pid == frontmostPID && $0.isOnScreen }), index > 0 {
+        var ordered = recency.sorted(usable.filter(\.isOnScreen) + usable.filter { !$0.isOnScreen }, id: \.windowID)
+        if let frontmostPID,
+           let front = usable.first(where: { $0.pid == frontmostPID && $0.isOnScreen }),
+           let index = ordered.firstIndex(of: front), index > 0 {
             ordered.insert(ordered.remove(at: index), at: 0)
         }
         return ordered

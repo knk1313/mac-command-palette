@@ -15,6 +15,7 @@ import SwiftUI
 final class WindowSwitcherController {
     private let model = WindowSwitcherModel()
     private let thumbnails = WindowThumbnailLoader()
+    private let tracker = WindowFocusTracker()
     private var panel: NSPanel?
     private var keyMonitor: Any?
     private var modifierTimer: Timer?
@@ -23,6 +24,11 @@ final class WindowSwitcherController {
     private var heldModifiers: NSEvent.ModifierFlags = []
 
     var isVisible: Bool { panel?.isVisible ?? false }
+
+    /// 使った順の記録を始める。並び順を正しくするため、起動したときに呼ぶ
+    func startTracking() {
+        tracker.start()
+    }
 
     /// ショートカットかメニューから呼ぶ。
     ///
@@ -39,7 +45,7 @@ final class WindowSwitcherController {
     // MARK: - 開く・閉じる
 
     private func open(backward: Bool, holding: NSEvent.ModifierFlags, nextKey: String?, previousKey: String?) {
-        let items = WindowCatalog.currentItems()
+        let items = WindowCatalog.currentItems(tracker: tracker)
         guard !items.isEmpty else {
             NSSound.beep()
             return
@@ -96,7 +102,10 @@ final class WindowSwitcherController {
         let index = model.selectedIndex
         let item = model.items.indices.contains(index) ? model.items[index] : nil
         close()
-        if let item { WindowCatalog.activate(item) }
+        if let item {
+            tracker.record(item.id)
+            WindowCatalog.activate(item)
+        }
     }
 
     // MARK: - 修飾キーを離したことの検知

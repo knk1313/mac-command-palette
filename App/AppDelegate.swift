@@ -56,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.applyClipboardSettings()
         }
         applyClipboardSettings()
+        windowSwitcher.startTracking()
         assignShortcutsToAddedDefaults()
         applyKeyBindings()
 
