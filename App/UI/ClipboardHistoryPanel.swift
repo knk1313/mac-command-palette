@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import MacSettingsUI
 import SwiftUI
 
 /// クリップボードの履歴のパネルで、検索の文字と選んでいる項目を持つ。
@@ -207,11 +208,6 @@ final class ClipboardHistoryPanelController {
     }
 }
 
-/// 前面のアプリを切り替えずに、キーの入力を受けられるパネル
-private final class KeyablePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-}
-
 /// クリップボードの履歴の一覧と、選んだ項目の中身。
 struct ClipboardHistoryView: View {
     static let size = CGSize(width: 680, height: 420)
@@ -331,24 +327,17 @@ struct ClipboardHistoryView: View {
 
     private var footer: some View {
         HStack(spacing: 14) {
-            hint("↩", "貼り付け")
-            hint("⌘↩", "コピーだけ")
-            hint("⌘.", "ピン留め")
-            hint("⌘⌫", "削除")
-            hint("esc", "閉じる")
+            KeyHint(key: "↩", label: "貼り付け")
+            KeyHint(key: "⌘↩", label: "コピーだけ")
+            KeyHint(key: "⌘.", label: "ピン留め")
+            KeyHint(key: "⌘⌫", label: "削除")
+            KeyHint(key: "esc", label: "閉じる")
             Spacer()
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-    }
-
-    private func hint(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 4) {
-            Text(key).fontWeight(.semibold)
-            Text(label)
-        }
     }
 
     /// バンドル ID からアプリの表示名を探す。見つからなければバンドル ID をそのまま出す

@@ -1,4 +1,5 @@
 import AppKit
+import MacSettingsUI
 import SwiftUI
 
 /// ウィンドウの切り替えの一覧で、候補と選んでいる番号を持つ。
@@ -75,8 +76,7 @@ struct WindowSwitcherView: View {
             footer
         }
         .padding(Self.padding)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.15)))
+        .floatingPanelBackground()
     }
 
     private func card(_ item: SwitcherItem, isSelected: Bool) -> some View {
