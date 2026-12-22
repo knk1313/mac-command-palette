@@ -17,6 +17,14 @@ enum AccessibilityPermission {
         return AXIsProcessTrustedWithOptions(options)
     }
 
+    /// 案内の「システム設定を開く」から呼ぶ。許可がなければ、macOS に許可を求めてから設定を開く。
+    /// 求めない確認（AXIsProcessTrusted）だけでは、アクセシビリティの一覧にこのアプリが載らず、「＋」から自分で足すことになる。
+    /// 求めると一覧に載る。macOS 標準のダイアログが出ないこともあるので、設定も続けて開く
+    static func requestAndOpenSystemSettings() {
+        guard !check(prompt: true) else { return }
+        openSystemSettings()
+    }
+
     /// 「プライバシーとセキュリティ」→「アクセシビリティ」を開く。
     static func openSystemSettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else { return }
