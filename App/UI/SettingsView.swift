@@ -138,14 +138,9 @@ struct SettingsView: View {
             title: command.title,
             subtitle: settings.unavailableCommands.contains(id) ? "ほかのアプリが使用中のため登録できません" : nil
         ) {
-            Button {
+            ShortcutButton(settings.keyBindings[id]?.displayString, isRecording: recordingID == id) {
                 recordingID == id ? stopRecording() : startRecording(id)
-            } label: {
-                Text(label(for: id))
-                    .monospacedDigit()
-                    .frame(minWidth: 110)
             }
-            .buttonStyle(.settings)
             Button {
                 settings.setKeyCombo(nil, for: id)
             } label: {
@@ -167,11 +162,6 @@ struct SettingsView: View {
                 .accessibilityLabel("\(command.title)を一覧から外す")
             }
         }
-    }
-
-    private func label(for id: CommandID) -> String {
-        if recordingID == id { return "キーを選択" }
-        return settings.keyBindings[id]?.displayString ?? "なし"
     }
 
     // MARK: - アプリの一覧
