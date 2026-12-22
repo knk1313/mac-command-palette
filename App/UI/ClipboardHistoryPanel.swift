@@ -158,23 +158,20 @@ final class ClipboardHistoryPanelController {
         }
         let panel = KeyablePanel(
             contentRect: NSRect(x: 0, y: 0, width: ClipboardHistoryView.size.width, height: ClipboardHistoryView.size.height),
-            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView],
+            styleMask: [.nonactivatingPanel, .borderless],
             backing: .buffered,
             defer: false
         )
         let hosting = NSHostingController(rootView: view)
-        // 大きさは固定なので、SwiftUI の側からウィンドウの大きさを変えさせない。
-        // 変えさせると、最初のレイアウトのあとでタイトルバーの分だけ高くなり、初めて開いたときと位置がずれる
+        // 大きさは固定なので、SwiftUI の側からウィンドウの大きさを変えさせない
         hosting.sizingOptions = []
         panel.contentViewController = hosting
         // NSHostingController は最初のレイアウトまで大きさが 0 なので、ここで決めておく。
         // 決めないと、初めて開いたときだけ大きさ 0 として位置を計算し、画面の右へはみ出る
         panel.setContentSize(ClipboardHistoryView.size)
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            panel.standardWindowButton(button)?.isHidden = true
-        }
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.level = .floating
         panel.hidesOnDeactivate = false
@@ -254,8 +251,8 @@ struct ClipboardHistoryView: View {
             footer
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        // タイトルバーは隠しているので、その分の余白を上に空けない
-        .ignoresSafeArea()
+        .floatingPanelBackground()
+        .clipShape(RoundedRectangle(cornerRadius: PanelStyle.floatingRadius, style: .continuous))
         .onAppear { isSearchFocused = true }
         .onChange(of: model.openCount) { isSearchFocused = true }
         // 検索の文字を変えたら、いちばん上の項目を選ぶ
