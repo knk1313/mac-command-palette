@@ -27,6 +27,12 @@ struct SwitcherItem: Identifiable {
 enum WindowCatalog {
     /// 応答しないアプリで一覧を開くのが遅れないようにする、AX の待ち時間(秒)
     private static let messagingTimeout: Float = 0.2
+    /// 選んだウィンドウが見つからなかったときに、読み直す待ち時間(秒)。アプリが忙しく、返事が間に合わなかったときのため
+    private static let retryMessagingTimeout: Float = 0.5
+    /// 前面に出し終えたかを確かめるまでの時間(秒)
+    private static let settleDelay: TimeInterval = 0.15
+    /// 前面に出した回数。確かめるまでの間に次の切り替えがあったかを見分ける
+    private static var activationCount = 0
 
     /// 今の候補を、最近使ったウィンドウから順に返す。tracker の記録も今の状態に合わせる
     static func currentItems(tracker: WindowFocusTracker) -> [SwitcherItem] {
@@ -44,7 +50,7 @@ enum WindowCatalog {
         var minimized = Set<UInt32>()
         if AccessibilityPermission.isGranted {
             let pids = Set(windows.filter { $0.title.isEmpty || !$0.isOnScreen }.map(\.pid))
-            let axByPID = Dictionary(uniqueKeysWithValues: pids.map { ($0, axWindows(of: $0)) })
+            let axByPID = Dictionary(uniqueKeysWithValues: pids.map { ($0, axWindows(of: $0, timeout: messagingTimeout)) })
             for index in windows.indices {
                 guard let axList = axByPID[windows[index].pid], !axList.isEmpty else { continue }
                 guard let match = WindowSwitcherLogic.matchIndex(
@@ -88,30 +94,64 @@ enum WindowCatalog {
             NSSound.beep()
             return
         }
+        activationCount += 1
         if app.isHidden { app.unhide() }
         guard AccessibilityPermission.isGranted else {
             app.activate(options: [.activateAllWindows])
             return
         }
 
-        let appElement = AXUIElementCreateApplication(item.pid)
-        AXUIElementSetMessagingTimeout(appElement, messagingTimeout)
-        let axList = axWindows(of: item.pid, appElement: appElement)
-        guard let match = WindowSwitcherLogic.matchIndex(
-            windowID: item.id, title: item.title, frame: item.frame, in: axList.map(\.key)
-        ) else {
+        guard let entry = axEntry(for: item, timeout: messagingTimeout)
+            ?? axEntry(for: item, timeout: retryMessagingTimeout)
+        else {
             app.activate(options: [.activateAllWindows])
             return
         }
 
-        let window = axList[match].element
-        if axList[match].isMinimized {
-            window.setValue(kCFBooleanFalse, of: kAXMinimizedAttribute)
+        if entry.isMinimized {
+            entry.element.setValue(kCFBooleanFalse, of: kAXMinimizedAttribute)
         }
-        // アプリを前面にしてから、選んだウィンドウを手前に上げ、メインのウィンドウにする
-        appElement.setValue(kCFBooleanTrue, of: kAXFrontmostAttribute)
-        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+        // アプリが前面になる時点で選んだウィンドウが手前にあるように、先にメインにして上げる。
+        // 前面になるときに、アプリが前に使っていたウィンドウを上げ直すことがあるので、そのあとにもう一度上げる
+        makeMainAndRaise(entry.element)
+        let application = AXUIElementCreateApplication(item.pid)
+        AXUIElementSetMessagingTimeout(application, messagingTimeout)
+        application.setValue(kCFBooleanTrue, of: kAXFrontmostAttribute)
+        makeMainAndRaise(entry.element)
+        raiseAgainIfNeeded(windowID: item.id, pid: item.pid)
+    }
+
+    private static func axEntry(for item: SwitcherItem, timeout: Float) -> AXEntry? {
+        let axList = axWindows(of: item.pid, timeout: timeout)
+        return WindowSwitcherLogic.matchIndex(
+            windowID: item.id, title: item.title, frame: item.frame, in: axList.map(\.key)
+        ).map { axList[$0] }
+    }
+
+    private static func makeMainAndRaise(_ window: AXUIElement) {
         window.setValue(kCFBooleanTrue, of: kAXMainAttribute)
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+    }
+
+    /// 前面への切り替えは非同期で、AX の戻り値では終わったかがわからない。
+    /// 少し待って重なり順を読み、同じアプリの別のウィンドウが手前に残っていたら、1 回だけ上げ直す
+    /// (ウィンドウ番号を読めないときは上げ直さない)
+    private static func raiseAgainIfNeeded(windowID: UInt32, pid: pid_t) {
+        let count = activationCount
+        DispatchQueue.main.asyncAfter(deadline: .now() + settleDelay) {
+            MainActor.assumeIsolated {
+                guard count == activationCount,
+                      WindowSwitcherLogic.needsRaisingAgain(
+                          windowID: windowID,
+                          pid: pid,
+                          frontmostPID: NSWorkspace.shared.frontmostApplication?.processIdentifier,
+                          onScreenWindows: WindowFocusTracker.normalWindows(onScreenOnly: true)
+                      ),
+                      let entry = axWindows(of: pid, timeout: retryMessagingTimeout).first(where: { $0.key.windowID == windowID })
+                else { return }
+                makeMainAndRaise(entry.element)
+            }
+        }
     }
 
     // MARK: - 読み取り
@@ -143,15 +183,15 @@ enum WindowCatalog {
     /// アプリの AX のウィンドウ。標準のウィンドウ(AXStandardWindow)だけにする。
     ///
     /// ウィンドウの要素はアプリの要素とは別の参照で、待ち時間の設定を引き継がないので、1 枚ずつ設定する
-    private static func axWindows(of pid: pid_t, appElement: AXUIElement? = nil) -> [AXEntry] {
-        let application = appElement ?? AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(application, messagingTimeout)
+    private static func axWindows(of pid: pid_t, timeout: Float) -> [AXEntry] {
+        let application = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(application, timeout)
         guard let value = application.value(of: kAXWindowsAttribute),
               CFGetTypeID(value) == CFArrayGetTypeID(),
               let elements = value as? [AXUIElement]
         else { return [] }
         return elements.compactMap { element in
-            AXUIElementSetMessagingTimeout(element, messagingTimeout)
+            AXUIElementSetMessagingTimeout(element, timeout)
             let subrole = element.value(of: kAXSubroleAttribute) as? String
             guard subrole == nil || subrole == kAXStandardWindowSubrole as String else { return nil }
             let window = AXWindow(element: element, application: application)

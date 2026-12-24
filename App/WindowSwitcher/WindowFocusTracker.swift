@@ -114,7 +114,7 @@ final class WindowFocusTracker {
     // MARK: - 読み取り
 
     /// 通常のウィンドウを、手前から奥の順に返す
-    private static func normalWindows(onScreenOnly: Bool) -> [SwitcherWindowInfo] {
+    static func normalWindows(onScreenOnly: Bool) -> [SwitcherWindowInfo] {
         let options: CGWindowListOption = onScreenOnly
             ? [.optionOnScreenOnly, .excludeDesktopElements]
             : [.optionAll, .excludeDesktopElements]

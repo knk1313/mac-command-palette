@@ -100,7 +100,10 @@ enum WindowSwitcherLogic {
     /// 4. タイトルが同じものが 1 つだけ(最小化中などで位置が読めないとき)
     /// どれにも当たらなければ nil。
     ///
-    /// 同じ番号がないときも位置で探すのは、macOS 標準のタブのため。後ろのタブは CGWindowList には 1 枚の
+    /// 番号を読めないウィンドウが交じるときは、その中だけから探す。番号を読めたほかのウィンドウは、
+    /// 選んだものと違うとわかっているため。
+    ///
+    /// すべての番号を読めて、同じ番号がないときも位置で探すのは、macOS 標準のタブのため。後ろのタブは CGWindowList には 1 枚の
     /// ウィンドウとして出るが、AX には前のタブしか出ない。同じ位置にある、そのタブのまとまりを選ぶ
     static func matchIndex(
         windowID: UInt32,
@@ -111,7 +114,9 @@ enum WindowSwitcherLogic {
         if let index = candidates.firstIndex(where: { $0.windowID == windowID }) {
             return index
         }
-        let sameFrame = candidates.indices.filter { index in
+        let unnumbered = candidates.indices.filter { candidates[$0].windowID == nil }
+        let searched = unnumbered.isEmpty ? Array(candidates.indices) : unnumbered
+        let sameFrame = searched.filter { index in
             guard let other = candidates[index].frame else { return false }
             return isSameFrame(other, frame)
         }
@@ -128,8 +133,22 @@ enum WindowSwitcherLogic {
             return sameFrame[0]
         }
         guard !title.isEmpty else { return nil }
-        let sameTitle = candidates.indices.filter { candidates[$0].title == title }
+        let sameTitle = searched.filter { candidates[$0].title == title }
         return sameTitle.count == 1 ? sameTitle[0] : nil
+    }
+
+    /// 前面に出したあと、同じアプリの別のウィンドウが手前に残っているか(上げ直すか)。
+    ///
+    /// 利用者がほかのアプリへ移ったあとや、選んだウィンドウが今のデスクトップに見えていないときは、上げ直さない。
+    /// onScreenWindows は、見えている通常のウィンドウを手前から奥の順に渡す
+    static func needsRaisingAgain(
+        windowID: UInt32,
+        pid: Int32,
+        frontmostPID: Int32?,
+        onScreenWindows: [SwitcherWindowInfo]
+    ) -> Bool {
+        guard frontmostPID == pid, onScreenWindows.contains(where: { $0.windowID == windowID }) else { return false }
+        return onScreenWindows.first(where: { $0.pid == pid })?.windowID != windowID
     }
 
     /// アプリによっては 1pt 未満の端数が出るので、少しのずれは同じとみなす

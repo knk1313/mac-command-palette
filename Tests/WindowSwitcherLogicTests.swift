@@ -232,6 +232,16 @@ final class WindowSwitcherLogicTests: XCTestCase {
         XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "", frame: overlappingFrame, in: candidates))
     }
 
+    func testMatchIgnoresDifferentWindowNumberWhenAnotherNumberIsUnreadable() {
+        // 選んだウィンドウ(12)だけ、AX の返事が間に合わなかったとき。違うとわかっている 11 は選ばない
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (11, "受信トレイ - Google Chrome", overlappingFrame),
+            (nil, "", nil),
+        ]
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "カレンダー", frame: overlappingFrame, in: candidates))
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "", frame: overlappingFrame, in: candidates))
+    }
+
     func testMatchPrefersSameFrameAndTitle() {
         let frame = CGRect(x: 100, y: 50, width: 800, height: 600)
         let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
@@ -267,6 +277,23 @@ final class WindowSwitcherLogicTests: XCTestCase {
         // 位置も大きさも違い、タイトルも 2 つあるときは決められない
         XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 10, title: "新規タブ", frame: .zero, in: candidates))
         XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 10, title: "", frame: .zero, in: candidates))
+    }
+
+    // MARK: - 上げ直すか
+
+    func testRaisesAgainWhenAnotherWindowOfSameAppStaysInFront() {
+        // 位置が重なっていてもずれていても同じ。ほかのアプリ(pid 2)のウィンドウは数えない
+        let shifted = CGRect(x: 40, y: 60, width: 800, height: 600)
+        let windows = [window(20, pid: 2), window(11), window(12, frame: shifted)]
+        XCTAssertTrue(WindowSwitcherLogic.needsRaisingAgain(windowID: 12, pid: 1, frontmostPID: 1, onScreenWindows: windows))
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 11, pid: 1, frontmostPID: 1, onScreenWindows: windows))
+    }
+
+    func testDoesNotRaiseAgainAfterUserMovedToAnotherAppOrWindowIsNotVisible() {
+        let windows = [window(11), window(12)]
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 12, pid: 1, frontmostPID: 2, onScreenWindows: windows))
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 12, pid: 1, frontmostPID: nil, onScreenWindows: windows))
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 13, pid: 1, frontmostPID: 1, onScreenWindows: windows))
     }
 
     // MARK: - 並べ方と置き場所
