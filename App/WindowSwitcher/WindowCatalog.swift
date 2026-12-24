@@ -48,7 +48,8 @@ enum WindowCatalog {
             for index in windows.indices {
                 guard let axList = axByPID[windows[index].pid], !axList.isEmpty else { continue }
                 guard let match = WindowSwitcherLogic.matchIndex(
-                    title: windows[index].title, frame: windows[index].frame, in: axList.map(\.key)
+                    windowID: windows[index].windowID, title: windows[index].title, frame: windows[index].frame,
+                    in: axList.map(\.key)
                 ) else { continue }
                 if windows[index].title.isEmpty { windows[index].title = axList[match].key.title }
                 if axList[match].isMinimized { minimized.insert(windows[index].windowID) }
@@ -96,7 +97,9 @@ enum WindowCatalog {
         let appElement = AXUIElementCreateApplication(item.pid)
         AXUIElementSetMessagingTimeout(appElement, messagingTimeout)
         let axList = axWindows(of: item.pid, appElement: appElement)
-        guard let match = WindowSwitcherLogic.matchIndex(title: item.title, frame: item.frame, in: axList.map(\.key)) else {
+        guard let match = WindowSwitcherLogic.matchIndex(
+            windowID: item.id, title: item.title, frame: item.frame, in: axList.map(\.key)
+        ) else {
             app.activate(options: [.activateAllWindows])
             return
         }
@@ -133,7 +136,7 @@ enum WindowCatalog {
     /// AX のウィンドウ 1 枚と、照らし合わせに使う値。値は読んだときのもので、読み直さない
     private struct AXEntry {
         let element: AXUIElement
-        let key: (title: String, frame: CGRect?)
+        let key: (windowID: UInt32?, title: String, frame: CGRect?)
         let isMinimized: Bool
     }
 
@@ -154,7 +157,11 @@ enum WindowCatalog {
             let window = AXWindow(element: element, application: application)
             return AXEntry(
                 element: element,
-                key: (title: element.value(of: kAXTitleAttribute) as? String ?? "", frame: window.frame),
+                key: (
+                    windowID: AXWindowNumber.read(from: element),
+                    title: element.value(of: kAXTitleAttribute) as? String ?? "",
+                    frame: window.frame
+                ),
                 isMinimized: window.isMinimized
             )
         }

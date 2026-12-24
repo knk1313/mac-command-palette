@@ -91,19 +91,38 @@ enum WindowSwitcherLogic {
 
     /// AX のウィンドウの中から、CGWindowList のウィンドウに当たるものを探す。
     ///
-    /// AX のウィンドウと CGWindowList のウィンドウ番号を結びつける公開 API はないので、
+    /// ウィンドウ番号が同じものを選ぶ。番号を読めないとき(AXWindowNumber を参照)と、同じ番号がないときは、
     /// 位置と大きさ、タイトルで照らし合わせる。
     /// 1. 位置と大きさが同じで、タイトルも同じもの
-    /// 2. 位置と大きさが同じものが 1 つだけ
-    /// 3. タイトルが同じものが 1 つだけ(最小化中などで位置が読めないとき)
+    /// 2. 番号を読めず、位置と大きさが同じで、タイトルの後ろに「 - 」で語を足したものが 1 つだけ。
+    ///    Chrome は、AX のタイトルにだけアプリ名などを足す
+    /// 3. 位置と大きさが同じものが 1 つだけ
+    /// 4. タイトルが同じものが 1 つだけ(最小化中などで位置が読めないとき)
     /// どれにも当たらなければ nil。
-    static func matchIndex(title: String, frame: CGRect, in candidates: [(title: String, frame: CGRect?)]) -> Int? {
+    ///
+    /// 同じ番号がないときも位置で探すのは、macOS 標準のタブのため。後ろのタブは CGWindowList には 1 枚の
+    /// ウィンドウとして出るが、AX には前のタブしか出ない。同じ位置にある、そのタブのまとまりを選ぶ
+    static func matchIndex(
+        windowID: UInt32,
+        title: String,
+        frame: CGRect,
+        in candidates: [(windowID: UInt32?, title: String, frame: CGRect?)]
+    ) -> Int? {
+        if let index = candidates.firstIndex(where: { $0.windowID == windowID }) {
+            return index
+        }
         let sameFrame = candidates.indices.filter { index in
             guard let other = candidates[index].frame else { return false }
             return isSameFrame(other, frame)
         }
         if !title.isEmpty, let index = sameFrame.first(where: { candidates[$0].title == title }) {
             return index
+        }
+        if !title.isEmpty {
+            let extended = sameFrame.filter {
+                candidates[$0].windowID == nil && candidates[$0].title.hasPrefix(title + " - ")
+            }
+            if extended.count == 1 { return extended[0] }
         }
         if sameFrame.count == 1 {
             return sameFrame[0]
