@@ -91,26 +91,64 @@ enum WindowSwitcherLogic {
 
     /// AX のウィンドウの中から、CGWindowList のウィンドウに当たるものを探す。
     ///
-    /// AX のウィンドウと CGWindowList のウィンドウ番号を結びつける公開 API はないので、
+    /// ウィンドウ番号が同じものを選ぶ。番号を読めないとき(AXWindowNumber を参照)と、同じ番号がないときは、
     /// 位置と大きさ、タイトルで照らし合わせる。
     /// 1. 位置と大きさが同じで、タイトルも同じもの
-    /// 2. 位置と大きさが同じものが 1 つだけ
-    /// 3. タイトルが同じものが 1 つだけ(最小化中などで位置が読めないとき)
+    /// 2. 番号を読めず、位置と大きさが同じで、タイトルの後ろに「 - 」で語を足したものが 1 つだけ。
+    ///    Chrome は、AX のタイトルにだけアプリ名などを足す
+    /// 3. 位置と大きさが同じものが 1 つだけ
+    /// 4. タイトルが同じものが 1 つだけ(最小化中などで位置が読めないとき)
     /// どれにも当たらなければ nil。
-    static func matchIndex(title: String, frame: CGRect, in candidates: [(title: String, frame: CGRect?)]) -> Int? {
-        let sameFrame = candidates.indices.filter { index in
+    ///
+    /// 番号を読めないウィンドウが交じるときは、その中だけから探す。番号を読めたほかのウィンドウは、
+    /// 選んだものと違うとわかっているため。
+    ///
+    /// すべての番号を読めて、同じ番号がないときも位置で探すのは、macOS 標準のタブのため。後ろのタブは CGWindowList には 1 枚の
+    /// ウィンドウとして出るが、AX には前のタブしか出ない。同じ位置にある、そのタブのまとまりを選ぶ
+    static func matchIndex(
+        windowID: UInt32,
+        title: String,
+        frame: CGRect,
+        in candidates: [(windowID: UInt32?, title: String, frame: CGRect?)]
+    ) -> Int? {
+        if let index = candidates.firstIndex(where: { $0.windowID == windowID }) {
+            return index
+        }
+        let unnumbered = candidates.indices.filter { candidates[$0].windowID == nil }
+        let searched = unnumbered.isEmpty ? Array(candidates.indices) : unnumbered
+        let sameFrame = searched.filter { index in
             guard let other = candidates[index].frame else { return false }
             return isSameFrame(other, frame)
         }
         if !title.isEmpty, let index = sameFrame.first(where: { candidates[$0].title == title }) {
             return index
         }
+        if !title.isEmpty {
+            let extended = sameFrame.filter {
+                candidates[$0].windowID == nil && candidates[$0].title.hasPrefix(title + " - ")
+            }
+            if extended.count == 1 { return extended[0] }
+        }
         if sameFrame.count == 1 {
             return sameFrame[0]
         }
         guard !title.isEmpty else { return nil }
-        let sameTitle = candidates.indices.filter { candidates[$0].title == title }
+        let sameTitle = searched.filter { candidates[$0].title == title }
         return sameTitle.count == 1 ? sameTitle[0] : nil
+    }
+
+    /// 前面に出したあと、同じアプリの別のウィンドウが手前に残っているか(上げ直すか)。
+    ///
+    /// 利用者がほかのアプリへ移ったあとや、選んだウィンドウが今のデスクトップに見えていないときは、上げ直さない。
+    /// onScreenWindows は、見えている通常のウィンドウを手前から奥の順に渡す
+    static func needsRaisingAgain(
+        windowID: UInt32,
+        pid: Int32,
+        frontmostPID: Int32?,
+        onScreenWindows: [SwitcherWindowInfo]
+    ) -> Bool {
+        guard frontmostPID == pid, onScreenWindows.contains(where: { $0.windowID == windowID }) else { return false }
+        return onScreenWindows.first(where: { $0.pid == pid })?.windowID != windowID
     }
 
     /// アプリによっては 1pt 未満の端数が出るので、少しのずれは同じとみなす

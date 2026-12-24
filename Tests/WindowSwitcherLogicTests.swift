@@ -169,41 +169,131 @@ final class WindowSwitcherLogicTests: XCTestCase {
 
     // MARK: - AX のウィンドウとの照らし合わせ
 
+    /// 最大化した Chrome のウィンドウ 2 枚。位置では見分けられず、AX のタイトルには CGWindowList にない語が付く
+    private let overlappingFrame = CGRect(x: 0, y: 25, width: 1440, height: 875)
+
+    func testMatchPicksSameWindowNumberAmongOverlappingWindows() {
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (11, "受信トレイ - Google Chrome", overlappingFrame),
+            (12, "カレンダー - Google Chrome", overlappingFrame),
+        ]
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 12, title: "カレンダー", frame: overlappingFrame, in: candidates), 1)
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 11, title: "受信トレイ", frame: overlappingFrame, in: candidates), 0)
+        // 画面収録の許可がなく、CGWindowList のタイトルが空のとき
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 12, title: "", frame: overlappingFrame, in: candidates), 1)
+    }
+
+    func testMatchPicksSameWindowNumberEvenIfAnotherHasSameTitleAndFrame() {
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (11, "新しいタブ", overlappingFrame),
+            (12, "新しいタブ", overlappingFrame),
+        ]
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 12, title: "新しいタブ", frame: overlappingFrame, in: candidates), 1)
+    }
+
+    func testMatchPicksSameWindowNumberAfterWindowMovedAndTitleChanged() {
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (11, "下書き", overlappingFrame),
+            (12, "読み込み中", nil),
+        ]
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 12, title: "下書き", frame: overlappingFrame, in: candidates), 1)
+    }
+
+    func testMatchFallsBackToFrameWhenWindowNumberIsMissing() {
+        // macOS 標準のタブの、後ろのタブ(12)を選んだとき。AX には前のタブ(11)だけが出る
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (10, "ダウンロード", CGRect(x: 600, y: 25, width: 500, height: 400)),
+            (11, "書類", overlappingFrame),
+        ]
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 12, title: "写真", frame: overlappingFrame, in: candidates), 1)
+    }
+
+    func testMatchDoesNotPickDifferentWindowNumberByAppendedTitle() {
+        // ほかのデスクトップの「新しいタブ」(13)を選んだとき。今のデスクトップの、番号の違うウィンドウは選ばない
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (11, "新しいタブ - Google Chrome", overlappingFrame),
+            (12, "カレンダー - Google Chrome", overlappingFrame),
+        ]
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 13, title: "新しいタブ", frame: overlappingFrame, in: candidates))
+    }
+
+    func testMatchWithoutWindowNumbersUsesTitleWithAppNameAppended() {
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (nil, "受信トレイ (2) - Google Chrome", overlappingFrame),
+            (nil, "受信トレイ - Google Chrome", overlappingFrame),
+        ]
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 12, title: "受信トレイ", frame: overlappingFrame, in: candidates), 1)
+        // どちらにも当てはまるとき、手がかりがないときは決めない
+        let ambiguous: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (nil, "メモ - Google Chrome", overlappingFrame),
+            (nil, "メモ - 仕事 - Google Chrome", overlappingFrame),
+        ]
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "メモ", frame: overlappingFrame, in: ambiguous))
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "", frame: overlappingFrame, in: candidates))
+    }
+
+    func testMatchIgnoresDifferentWindowNumberWhenAnotherNumberIsUnreadable() {
+        // 選んだウィンドウ(12)だけ、AX の返事が間に合わなかったとき。違うとわかっている 11 は選ばない
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (11, "受信トレイ - Google Chrome", overlappingFrame),
+            (nil, "", nil),
+        ]
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "カレンダー", frame: overlappingFrame, in: candidates))
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 12, title: "", frame: overlappingFrame, in: candidates))
+    }
+
     func testMatchPrefersSameFrameAndTitle() {
         let frame = CGRect(x: 100, y: 50, width: 800, height: 600)
-        let candidates: [(title: String, frame: CGRect?)] = [
-            ("README.md", frame),
-            ("main.swift", frame),
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (nil, "README.md", frame),
+            (nil, "main.swift", frame),
         ]
-        XCTAssertEqual(WindowSwitcherLogic.matchIndex(title: "main.swift", frame: frame, in: candidates), 1)
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 10, title: "main.swift", frame: frame, in: candidates), 1)
     }
 
     func testMatchByFrameAloneWhenUnique() {
-        let candidates: [(title: String, frame: CGRect?)] = [
-            ("", CGRect(x: 0, y: 25, width: 500, height: 400)),
-            ("", CGRect(x: 600, y: 25, width: 500, height: 400)),
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (nil, "", CGRect(x: 0, y: 25, width: 500, height: 400)),
+            (nil, "", CGRect(x: 600, y: 25, width: 500, height: 400)),
         ]
         // 端数のずれは同じとみなす
         let target = CGRect(x: 600.5, y: 25, width: 499.5, height: 400)
-        XCTAssertEqual(WindowSwitcherLogic.matchIndex(title: "", frame: target, in: candidates), 1)
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 10, title: "", frame: target, in: candidates), 1)
     }
 
     func testMatchFallsBackToUniqueTitle() {
-        let candidates: [(title: String, frame: CGRect?)] = [
-            ("メモ", nil),
-            ("下書き", CGRect(x: 0, y: 25, width: 500, height: 400)),
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [
+            (nil, "メモ", nil),
+            (nil, "下書き", CGRect(x: 0, y: 25, width: 500, height: 400)),
         ]
-        XCTAssertEqual(WindowSwitcherLogic.matchIndex(title: "メモ", frame: .zero, in: candidates), 0)
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 10, title: "メモ", frame: .zero, in: candidates), 0)
     }
 
     func testAmbiguousMatchReturnsNil() {
         let frame = CGRect(x: 0, y: 25, width: 500, height: 400)
-        let candidates: [(title: String, frame: CGRect?)] = [("新規タブ", frame), ("新規タブ", frame)]
+        let candidates: [(windowID: UInt32?, title: String, frame: CGRect?)] = [(nil, "新規タブ", frame), (nil, "新規タブ", frame)]
         // 同じ位置・大きさで同じタイトルのときは、最初のものを選ぶ
-        XCTAssertEqual(WindowSwitcherLogic.matchIndex(title: "新規タブ", frame: frame, in: candidates), 0)
+        XCTAssertEqual(WindowSwitcherLogic.matchIndex(windowID: 10, title: "新規タブ", frame: frame, in: candidates), 0)
         // 位置も大きさも違い、タイトルも 2 つあるときは決められない
-        XCTAssertNil(WindowSwitcherLogic.matchIndex(title: "新規タブ", frame: .zero, in: candidates))
-        XCTAssertNil(WindowSwitcherLogic.matchIndex(title: "", frame: .zero, in: candidates))
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 10, title: "新規タブ", frame: .zero, in: candidates))
+        XCTAssertNil(WindowSwitcherLogic.matchIndex(windowID: 10, title: "", frame: .zero, in: candidates))
+    }
+
+    // MARK: - 上げ直すか
+
+    func testRaisesAgainWhenAnotherWindowOfSameAppStaysInFront() {
+        // 位置が重なっていてもずれていても同じ。ほかのアプリ(pid 2)のウィンドウは数えない
+        let shifted = CGRect(x: 40, y: 60, width: 800, height: 600)
+        let windows = [window(20, pid: 2), window(11), window(12, frame: shifted)]
+        XCTAssertTrue(WindowSwitcherLogic.needsRaisingAgain(windowID: 12, pid: 1, frontmostPID: 1, onScreenWindows: windows))
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 11, pid: 1, frontmostPID: 1, onScreenWindows: windows))
+    }
+
+    func testDoesNotRaiseAgainAfterUserMovedToAnotherAppOrWindowIsNotVisible() {
+        let windows = [window(11), window(12)]
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 12, pid: 1, frontmostPID: 2, onScreenWindows: windows))
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 12, pid: 1, frontmostPID: nil, onScreenWindows: windows))
+        XCTAssertFalse(WindowSwitcherLogic.needsRaisingAgain(windowID: 13, pid: 1, frontmostPID: 1, onScreenWindows: windows))
     }
 
     // MARK: - 並べ方と置き場所
