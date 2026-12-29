@@ -9,7 +9,8 @@ final class SettingsWindowController {
     private let launchItems: LaunchItemStore
     private let clipboardHistory: ClipboardHistoryStore
     private let commands: CommandRegistry
-    private let onRecordingChange: (Bool) -> Void
+    /// ショートカットの入力を待っている間は、グローバルホットキーを止める。ほかのアプリへ移ったら入力をやめる
+    private let recording: ShortcutRecording
     // 開いたときは横に広く縦に短い大きさにする。端をドラッグして変えられる
     private lazy var window = SettingsWindow(
         title: "Mac Command Palette の設定", size: NSSize(width: 600, height: 420)
@@ -26,7 +27,7 @@ final class SettingsWindowController {
         self.launchItems = launchItems
         self.clipboardHistory = clipboardHistory
         self.commands = commands
-        self.onRecordingChange = onRecordingChange
+        recording = ShortcutRecording(stopOn: NSApplication.didResignActiveNotification, onChange: onRecordingChange)
     }
 
     func show() { window.show() }
@@ -45,7 +46,7 @@ final class SettingsWindowController {
             launchItems: launchItems,
             clipboardHistory: clipboardHistory,
             commandSections: sections,
-            onRecordingChange: onRecordingChange
+            recording: recording
         )
     }
 }
