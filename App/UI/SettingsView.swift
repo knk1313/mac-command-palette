@@ -10,11 +10,8 @@ struct SettingsView: View {
     @ObservedObject var clipboardHistory: ClipboardHistoryStore
     /// 設定画面に並べるコマンド。CommandRegistry の sections から、アプリの呼び出しを除いて作る
     let commandSections: [[CommandSummary]]
-    /// ショートカットの入力を待っている間は true。その間はグローバルホットキーを止める
-    let onRecordingChange: (Bool) -> Void
+    @ObservedObject var recording: ShortcutRecording
 
-    @State private var recordingID: CommandID?
-    @State private var keyMonitor: Any?
     @State private var isConfirmingReset = false
     @State private var isConfirmingClearHistory = false
 
@@ -29,7 +26,7 @@ struct SettingsView: View {
         // 横に広く縦に短い大きさで開き、ウィンドウの端をドラッグして大きさを変えられる
         .frame(minWidth: 480, idealWidth: 600, maxWidth: .infinity,
                minHeight: 320, idealHeight: 420, maxHeight: .infinity)
-        .onDisappear { stopRecording() }
+        .onDisappear { recording.stop() }
         .confirmationDialog(
             "ショートカットとアプリの一覧を既定に戻しますか？",
             isPresented: $isConfirmingReset
@@ -138,8 +135,8 @@ struct SettingsView: View {
             title: command.title,
             subtitle: settings.unavailableCommands.contains(id) ? "ほかのアプリが使用中のため登録できません" : nil
         ) {
-            ShortcutButton(settings.keyBindings[id]?.displayString, isRecording: recordingID == id) {
-                recordingID == id ? stopRecording() : startRecording(id)
+            ShortcutButton(settings.keyBindings[id]?.displayString, isRecording: recording.commandID == id) {
+                recording.commandID == id ? recording.stop() : startRecording(id)
             }
             Button {
                 settings.setKeyCombo(nil, for: id)
@@ -168,7 +165,7 @@ struct SettingsView: View {
 
     /// .app を選んで一覧に足し、続けてショートカットの入力を待つ
     private func addApplication() {
-        stopRecording()
+        recording.stop()
         let panel = NSOpenPanel()
         panel.title = "ショートカットで呼び出すアプリを選ぶ"
         panel.prompt = "追加"
@@ -193,13 +190,13 @@ struct SettingsView: View {
     /// 一覧を先に戻してから、ショートカットを戻す。
     /// 戻したアプリのコマンドが登録されてからショートカットを割り当てるので、外していたアプリのキーも効く
     private func resetToDefaults() {
-        stopRecording()
+        recording.stop()
         launchItems.resetToDefaults()
         settings.resetKeyBindings()
     }
 
     private func removeApplication(_ id: CommandID) {
-        if recordingID == id { stopRecording() }
+        if recording.commandID == id { recording.stop() }
         // 外したアプリのショートカットが残って、ほかのアプリに割り当てられなくならないよう消しておく
         settings.setKeyCombo(nil, for: id)
         launchItems.remove(id)
@@ -208,31 +205,21 @@ struct SettingsView: View {
     // MARK: - キーの入力
 
     private func startRecording(_ id: CommandID) {
-        stopRecording()
-        recordingID = id
-        onRecordingChange(true)
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        recording.stop()
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == UInt16(kVK_Escape) {
-                stopRecording()
+                recording.stop()
             } else if let combo = KeyCombo(event: event) {
                 settings.setKeyCombo(combo, for: id)
-                stopRecording()
+                recording.stop()
             } else {
                 NSSound.beep()
             }
             // 押したキーがほかの操作として扱われないよう、イベントは捨てる
             return nil
         }
-    }
-
-    private func stopRecording() {
-        if let keyMonitor {
-            NSEvent.removeMonitor(keyMonitor)
-        }
-        keyMonitor = nil
-        if recordingID != nil {
-            recordingID = nil
-            onRecordingChange(false)
+        recording.start(id) {
+            if let monitor { NSEvent.removeMonitor(monitor) }
         }
     }
 }
